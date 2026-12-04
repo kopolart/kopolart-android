@@ -6,7 +6,7 @@
 
 **Colors, palettes, wallpapers and articles from [kopolart.ir](https://kopolart.ir) — in a fast, native-feeling Persian app.**
 
-![Version](https://img.shields.io/badge/version-1.6.6-C0261F?style=flat-square)
+![Version](https://img.shields.io/badge/version-1.6.7-C0261F?style=flat-square)
 ![Platform](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)
 ![.NET](https://img.shields.io/badge/.NET%2011-MAUI-512BD4?style=flat-square&logo=dotnet&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-2b7489?style=flat-square)
@@ -176,8 +176,8 @@ The published source ships **Estedad** (SIL Open Font License 1.1). If the comme
 
 | | |
 | --- | --- |
-| Version | 1.6.6 |
-| Version code | 332 |
+| Version | 1.6.7 |
+| Version code | 338 |
 | Application ID | `ir.kopolart.app` |
 | Min SDK | Android 8.0 (API 26) |
 | Architectures | armv7, arm64, x64 |

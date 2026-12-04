@@ -17,6 +17,7 @@ namespace KopolArt.Mobile.ViewModels
                     {
                         MainThread.BeginInvokeOnMainThread(() =>
                         {
+                            _updateService.SetUpdateAvailability(true);
                             HasUpdateBadge = true;
                             NewVersionNumber = "آپدیت جدید";
                             UpdateStatusText = $"نسخه جدید ({releases[0].Version}) در دسترس است".ToPersianDigits();
@@ -27,6 +28,7 @@ namespace KopolArt.Mobile.ViewModels
 
                 MainThread.BeginInvokeOnMainThread(() =>
                 {
+                    _updateService.SetUpdateAvailability(false);
                     HasUpdateBadge = false;
                     NewVersionNumber = string.Empty;
                     UpdateStatusText = "برنامه شما به‌روز است";
@@ -55,6 +57,7 @@ namespace KopolArt.Mobile.ViewModels
                 var releases = _updateService.GetNewReleases(updateInfo, AppInfo.Current.VersionString);
                 if (releases.Count > 0)
                 {
+                    _updateService.SetUpdateAvailability(true);
                     HasUpdateBadge = true;
                     NewVersionNumber = "آپدیت جدید";
                     UpdateStatusText = $"نسخه جدید ({releases[0].Version}) در دسترس است".ToPersianDigits();
@@ -62,6 +65,7 @@ namespace KopolArt.Mobile.ViewModels
                 }
                 else
                 {
+                    _updateService.SetUpdateAvailability(false);
                     HasUpdateBadge = false;
                     NewVersionNumber = string.Empty;
                     UpdateStatusText = "برنامه شما به‌روز است";

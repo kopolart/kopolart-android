@@ -5,13 +5,15 @@
              xmlns:models="clr-namespace:KopolArt.Mobile.Models"
              xmlns:presentation="clr-namespace:KopolArt.Mobile.Presentation"
              xmlns:helpers="clr-namespace:KopolArt.Mobile.Helpers"
+             xmlns:views="clr-namespace:KopolArt.Mobile.Views"
              x:Class="KopolArt.Mobile.Views.DownloadHistoryPage"
              x:DataType="vm:DownloadHistoryViewModel"
              BackgroundColor="{AppThemeBinding Light={StaticResource BrandBackground}, Dark={StaticResource BrandBackgroundDark}}"
              Shell.NavBarIsVisible="False"
              FlowDirection="RightToLeft">
 
-    <Grid RowDefinitions="Auto,Auto,Auto,Auto,*" Padding="16,14,16,16" RowSpacing="12">
+    <Grid RowDefinitions="*,Auto">
+        <Grid Grid.Row="0" RowDefinitions="Auto,Auto,Auto,Auto,*" Padding="16,14,16,8" RowSpacing="12">
         <!-- 1. Top Bar -->
         <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" VerticalOptions="Center">
             <!-- Back Button -->
@@ -368,5 +370,10 @@
             </CollectionView.ItemTemplate>
             </CollectionView>
         </Grid>
+    </Grid>
+
+        <views:BottomNavBarView x:Name="BottomNavBar"
+                                Grid.Row="1"
+                                ActiveTab="Downloads" />
     </Grid>
 </ContentPage>

@@ -320,6 +320,7 @@ namespace KopolArt.Mobile.ViewModels
 
         private readonly IRssFeedService? _rssFeedService;
         private readonly ISearchHistoryService _searchHistoryService;
+        private readonly IBottomNavigationService? _bottomNavigationService;
 
         public DashboardViewModel(
 
@@ -342,7 +343,8 @@ namespace KopolArt.Mobile.ViewModels
             ISearchSuggestionService searchSuggestionService,
 
             IRssFeedService? rssFeedService = null,
-            ISearchHistoryService? searchHistoryService = null)
+            ISearchHistoryService? searchHistoryService = null,
+            IBottomNavigationService? bottomNavigationService = null)
         {
             _settingsService = settingsService;
 
@@ -364,6 +366,7 @@ namespace KopolArt.Mobile.ViewModels
 
             _rssFeedService = rssFeedService;
             _searchHistoryService = searchHistoryService ?? new SearchHistoryService();
+            _bottomNavigationService = bottomNavigationService;
 
             OpenBrowserCommand = new Command(async () => await NavigateToBrowserAsync(null));
 
@@ -834,6 +837,12 @@ namespace KopolArt.Mobile.ViewModels
 
         private async Task NavigateToBrowserAsync(string? explicitUrl)
         {
+            if (_bottomNavigationService != null)
+            {
+                await _bottomNavigationService.NavigateToBrowserAsync(explicitUrl);
+                return;
+            }
+
             string urlToLoad = explicitUrl ?? string.Empty;
 
             if (string.IsNullOrWhiteSpace(urlToLoad))
@@ -881,6 +890,7 @@ namespace KopolArt.Mobile.ViewModels
 
                     if (newReleases.Count > 0)
                     {
+                        _updateService.SetUpdateAvailability(true);
                         MainThread.BeginInvokeOnMainThread(() =>
                         {
                             HasUpdateBadge = true;
@@ -895,6 +905,7 @@ namespace KopolArt.Mobile.ViewModels
 
                 MainThread.BeginInvokeOnMainThread(() =>
                 {
+                    _updateService.SetUpdateAvailability(false);
                     HasUpdateBadge = false;
 
                     NewVersionBadge = string.Empty;

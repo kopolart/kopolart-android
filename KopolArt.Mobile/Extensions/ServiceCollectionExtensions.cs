@@ -33,6 +33,7 @@ namespace KopolArt.Mobile.Extensions
                 services.AddSingleton<IUsageAnalyticsService, UsageAnalyticsService>();
                 services.AddSingleton<ISearchSuggestionService, SearchSuggestionService>();
                 services.AddSingleton<ISearchHistoryService, SearchHistoryService>();
+                services.AddSingleton<IBottomNavigationService, BottomNavigationService>();
 
                 return services;
             }
@@ -53,6 +54,7 @@ namespace KopolArt.Mobile.Extensions
                 services.AddTransient<UpdatesHistoryViewModel>();
                 services.AddTransient<GesturesViewModel>();
                 services.AddTransient<WallpaperPreviewViewModel>();
+                services.AddTransient<BottomNavBarViewModel>();
 
 
                 return services;

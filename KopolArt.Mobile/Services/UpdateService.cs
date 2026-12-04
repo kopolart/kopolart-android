@@ -8,6 +8,20 @@ namespace KopolArt.Mobile.Services
         private readonly HttpClient _httpClient;
         private readonly IAppInstaller _installer;
         private readonly IUpdateDownloader _downloader;
+        private bool _hasAvailableUpdate;
+
+        public bool HasAvailableUpdate => _hasAvailableUpdate;
+
+        public event EventHandler<bool>? UpdateAvailabilityChanged;
+
+        public void SetUpdateAvailability(bool hasAvailableUpdate)
+        {
+            if (_hasAvailableUpdate == hasAvailableUpdate)
+                return;
+
+            _hasAvailableUpdate = hasAvailableUpdate;
+            UpdateAvailabilityChanged?.Invoke(this, hasAvailableUpdate);
+        }
 
         public UpdateService(IAppInstaller installer, IUpdateDownloader downloader)
         {

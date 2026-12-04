@@ -4,6 +4,7 @@
              xmlns:vm="clr-namespace:KopolArt.Mobile.ViewModels"
              xmlns:helpers="clr-namespace:KopolArt.Mobile.Helpers"
              xmlns:models="clr-namespace:KopolArt.Mobile.Models"
+             xmlns:views="clr-namespace:KopolArt.Mobile.Views"
              x:Class="KopolArt.Mobile.Views.DashboardPage"
              x:Name="ThisDashboardPage"
              x:DataType="vm:DashboardViewModel"
@@ -12,8 +13,9 @@
              FlowDirection="RightToLeft">
 
     <Grid>
-        <!-- Main Scrollable Dashboard Content -->
-        <ScrollView x:Name="DashboardScrollView" VerticalScrollBarVisibility="Never">
+        <Grid RowDefinitions="*,Auto">
+            <!-- Main Scrollable Dashboard Content -->
+            <ScrollView x:Name="DashboardScrollView" Grid.Row="0" VerticalScrollBarVisibility="Never">
             <VerticalStackLayout Spacing="16" Padding="18,20,18,20">
 
                 <!-- 1. App Brand & Title Header -->
@@ -1053,6 +1055,11 @@
 
             </VerticalStackLayout>
         </ScrollView>
+
+            <views:BottomNavBarView x:Name="BottomNavBar"
+                                    Grid.Row="1"
+                                    ActiveTab="Dashboard" />
+        </Grid>
 
         <!-- Initial Startup Loading Overlay -->
         <Grid x:Name="LoadingOverlay"

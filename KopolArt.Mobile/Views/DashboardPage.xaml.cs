@@ -78,6 +78,7 @@ namespace KopolArt.Mobile.Views
             base.OnAppearing();
             _viewModel.AttachDashboardEvents();
             _viewModel.RefreshDashboardInfo();
+            BottomNavBar?.Refresh();
             ScrollRecentSearchesToStart();
             TriggerOnlineUsersPulse();
             StartPeriodicOnlineUsersRefresh();

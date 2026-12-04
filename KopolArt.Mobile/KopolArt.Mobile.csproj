@@ -13,8 +13,8 @@
 
 		<ApplicationTitle>KopolArt</ApplicationTitle>
 		<ApplicationId>ir.kopolart.app</ApplicationId>
-		<ApplicationDisplayVersion>1.6.6</ApplicationDisplayVersion>
-		<ApplicationVersion>337</ApplicationVersion>
+		<ApplicationDisplayVersion>1.6.7</ApplicationDisplayVersion>
+		<ApplicationVersion>342</ApplicationVersion>
 
 		<!-- Android 8.0 baseline (API 26) -->
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">26.0</SupportedOSPlatformVersion>

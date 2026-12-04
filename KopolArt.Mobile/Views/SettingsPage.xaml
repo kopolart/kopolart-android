@@ -11,7 +11,7 @@
              FlowDirection="RightToLeft">
 
     <Grid>
-        <Grid RowDefinitions="Auto,*">
+        <Grid RowDefinitions="Auto,*,Auto">
         <!-- Top Navigation Bar -->
         <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" Padding="16,14" VerticalOptions="Center">
             <!-- Back Button -->
@@ -578,6 +578,10 @@
 
             </VerticalStackLayout>
         </ScrollView>
+
+        <views:BottomNavBarView x:Name="BottomNavBar"
+                                Grid.Row="2"
+                                ActiveTab="Settings" />
     </Grid>
 
     <!-- Integrated Update Popup (Direct child of full-screen root Grid) -->

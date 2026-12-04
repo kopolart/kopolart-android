@@ -1,0 +1,134 @@
+using KopolArt.Mobile.Models;
+using KopolArt.Mobile.Views;
+
+namespace KopolArt.Mobile.Services
+{
+    public class BottomNavigationService : IBottomNavigationService
+    {
+        private readonly ISettingsService _settingsService;
+        private readonly IUserService _userService;
+        private bool _isNavigating;
+
+        public BottomNavigationService(ISettingsService settingsService, IUserService userService)
+        {
+            _settingsService = settingsService;
+            _userService = userService;
+        }
+
+        public async Task NavigateToTabAsync(BottomNavTab targetTab, BottomNavTab currentTab)
+        {
+            if (Shell.Current is null || targetTab == BottomNavTab.None || targetTab == currentTab || _isNavigating)
+                return;
+
+            _isNavigating = true;
+            try
+            {
+                switch (targetTab)
+                {
+                    case BottomNavTab.Dashboard:
+                        await Shell.Current.GoToAsync("//DashboardPage", animate: false);
+                        break;
+
+                    case BottomNavTab.Site:
+                        await NavigateToBrowserAsync(null);
+                        break;
+
+                    case BottomNavTab.Downloads:
+                        await NavigateToPrimaryNativeRouteAsync(nameof(DownloadHistoryPage));
+                        break;
+
+                    case BottomNavTab.Account:
+                        var currentUser = _userService.GetCurrentUser();
+                        if (currentUser != null && currentUser.UserId > 0)
+                        {
+                            await NavigateToBrowserAsync($"{Constants.Urls.UserProfileBase}{currentUser.UserId}");
+                        }
+                        else
+                        {
+                            await NavigateToBrowserAsync(Constants.Urls.UserLogin);
+                        }
+                        break;
+
+                    case BottomNavTab.Settings:
+                        await NavigateToPrimaryNativeRouteAsync(nameof(SettingsPage));
+                        break;
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[BottomNavigationService] NavigateToTabAsync error: {ex.Message}");
+            }
+            finally
+            {
+                _isNavigating = false;
+            }
+        }
+
+        public async Task NavigateToBrowserAsync(string? explicitUrl = null)
+        {
+            if (Shell.Current is null)
+                return;
+
+            string urlToLoad = explicitUrl ?? string.Empty;
+
+            if (string.IsNullOrWhiteSpace(urlToLoad))
+            {
+                if (!string.IsNullOrWhiteSpace(_settingsService.SessionLastVisitedUrl))
+                {
+                    urlToLoad = _settingsService.SessionLastVisitedUrl;
+                }
+                else if (_settingsService.Settings.RestoreLastPageAtStartup && !string.IsNullOrWhiteSpace(_settingsService.Settings.LastVisitedUrl))
+                {
+                    urlToLoad = _settingsService.Settings.LastVisitedUrl;
+                }
+                else
+                {
+                    urlToLoad = Constants.Urls.Home;
+                }
+            }
+
+            var parameters = new Dictionary<string, object>
+            {
+                { "targetUrl", urlToLoad }
+            };
+
+            await Shell.Current.GoToAsync("BrowserPage", parameters);
+        }
+
+        private static async Task NavigateToPrimaryNativeRouteAsync(string route)
+        {
+            if (Shell.Current is null)
+                return;
+
+            try
+            {
+                int stackCount = Shell.Current.Navigation?.NavigationStack?.Count ?? 1;
+
+                if (stackCount <= 1)
+                {
+                    await Shell.Current.GoToAsync(route, animate: false);
+                }
+                else if (stackCount == 2)
+                {
+                    await Shell.Current.GoToAsync($"../{route}", animate: false);
+                }
+                else
+                {
+                    await Shell.Current.GoToAsync($"//DashboardPage/{route}", animate: false);
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[BottomNavigationService] Primary route swap fallback: {ex.Message}");
+                try
+                {
+                    await Shell.Current.GoToAsync(route, animate: false);
+                }
+                catch (Exception innerEx)
+                {
+                    System.Diagnostics.Debug.WriteLine($"[BottomNavigationService] Fallback navigation failed: {innerEx.Message}");
+                }
+            }
+        }
+    }
+}

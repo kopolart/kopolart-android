@@ -19,6 +19,7 @@ namespace KopolArt.Mobile.Views
         protected override void OnAppearing()
         {
             base.OnAppearing();
+            BottomNavBar?.Refresh();
             _ = _viewModel.LoadDownloadsAsync();
         }
     }

@@ -1,0 +1,138 @@
+﻿<?xml version="1.0" encoding="UTF-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:KopolArt.Mobile.ViewModels"
+             xmlns:models="clr-namespace:KopolArt.Mobile.Models"
+             x:Class="KopolArt.Mobile.Views.BottomNavBarView"
+             FlowDirection="RightToLeft">
+
+    <Border x:Name="RootBorder"
+            x:DataType="vm:BottomNavBarViewModel"
+            Style="{StaticResource BottomNavBarContainerStyle}">
+        <Grid ColumnDefinitions="*,*,*,*,*"
+              ColumnSpacing="2"
+              FlowDirection="RightToLeft">
+
+            <!-- 1. Dashboard (Rightmost in RTL) -->
+            <Grid Grid.Column="0"
+                  BindingContext="{Binding DashboardItem}"
+                  x:DataType="models:BottomNavItemModel"
+                  Style="{StaticResource BottomNavItemTapAreaStyle}">
+                <Grid.GestureRecognizers>
+                    <TapGestureRecognizer
+                        Command="{Binding Source={RelativeSource AncestorType={x:Type vm:BottomNavBarViewModel}}, Path=SelectTabCommand}"
+                        CommandParameter="{Binding Tab}" />
+                </Grid.GestureRecognizers>
+                <Border Style="{StaticResource BottomNavItemPillStyle}">
+                    <VerticalStackLayout Spacing="3" HorizontalOptions="Center" VerticalOptions="Center">
+                        <Grid HorizontalOptions="Center" VerticalOptions="Center">
+                            <Label Text="{Binding IconGlyph}"
+                                   Style="{StaticResource BottomNavItemIconStyle}" />
+                            <Border IsVisible="{Binding HasBadge}"
+                                    Style="{StaticResource BottomNavBadgeDotStyle}" />
+                        </Grid>
+                        <Label Text="{Binding Title}"
+                               Style="{StaticResource BottomNavItemLabelStyle}" />
+                    </VerticalStackLayout>
+                </Border>
+            </Grid>
+
+            <!-- 2. KopolArt Site -->
+            <Grid Grid.Column="1"
+                  BindingContext="{Binding SiteItem}"
+                  x:DataType="models:BottomNavItemModel"
+                  Style="{StaticResource BottomNavItemTapAreaStyle}">
+                <Grid.GestureRecognizers>
+                    <TapGestureRecognizer
+                        Command="{Binding Source={RelativeSource AncestorType={x:Type vm:BottomNavBarViewModel}}, Path=SelectTabCommand}"
+                        CommandParameter="{Binding Tab}" />
+                </Grid.GestureRecognizers>
+                <Border Style="{StaticResource BottomNavItemPillStyle}">
+                    <VerticalStackLayout Spacing="3" HorizontalOptions="Center" VerticalOptions="Center">
+                        <Grid HorizontalOptions="Center" VerticalOptions="Center">
+                            <Label Text="{Binding IconGlyph}"
+                                   Style="{StaticResource BottomNavItemIconStyle}" />
+                            <Border IsVisible="{Binding HasBadge}"
+                                    Style="{StaticResource BottomNavBadgeDotStyle}" />
+                        </Grid>
+                        <Label Text="{Binding Title}"
+                               Style="{StaticResource BottomNavItemLabelStyle}" />
+                    </VerticalStackLayout>
+                </Border>
+            </Grid>
+
+            <!-- 3. Downloads (Center) -->
+            <Grid Grid.Column="2"
+                  BindingContext="{Binding DownloadsItem}"
+                  x:DataType="models:BottomNavItemModel"
+                  Style="{StaticResource BottomNavItemTapAreaStyle}">
+                <Grid.GestureRecognizers>
+                    <TapGestureRecognizer
+                        Command="{Binding Source={RelativeSource AncestorType={x:Type vm:BottomNavBarViewModel}}, Path=SelectTabCommand}"
+                        CommandParameter="{Binding Tab}" />
+                </Grid.GestureRecognizers>
+                <Border Style="{StaticResource BottomNavItemPillStyle}">
+                    <VerticalStackLayout Spacing="3" HorizontalOptions="Center" VerticalOptions="Center">
+                        <Grid HorizontalOptions="Center" VerticalOptions="Center">
+                            <Label Text="{Binding IconGlyph}"
+                                   Style="{StaticResource BottomNavItemIconStyle}" />
+                            <Border IsVisible="{Binding HasBadge}"
+                                    Style="{StaticResource BottomNavBadgeDotStyle}" />
+                        </Grid>
+                        <Label Text="{Binding Title}"
+                               Style="{StaticResource BottomNavItemLabelStyle}" />
+                    </VerticalStackLayout>
+                </Border>
+            </Grid>
+
+            <!-- 4. Account / Login -->
+            <Grid Grid.Column="3"
+                  BindingContext="{Binding AccountItem}"
+                  x:DataType="models:BottomNavItemModel"
+                  Style="{StaticResource BottomNavItemTapAreaStyle}">
+                <Grid.GestureRecognizers>
+                    <TapGestureRecognizer
+                        Command="{Binding Source={RelativeSource AncestorType={x:Type vm:BottomNavBarViewModel}}, Path=SelectTabCommand}"
+                        CommandParameter="{Binding Tab}" />
+                </Grid.GestureRecognizers>
+                <Border Style="{StaticResource BottomNavItemPillStyle}">
+                    <VerticalStackLayout Spacing="3" HorizontalOptions="Center" VerticalOptions="Center">
+                        <Grid HorizontalOptions="Center" VerticalOptions="Center">
+                            <Label Text="{Binding IconGlyph}"
+                                   Style="{StaticResource BottomNavItemIconStyle}" />
+                            <Border IsVisible="{Binding HasBadge}"
+                                    Style="{StaticResource BottomNavBadgeDotStyle}" />
+                        </Grid>
+                        <Label Text="{Binding Title}"
+                               Style="{StaticResource BottomNavItemLabelStyle}" />
+                    </VerticalStackLayout>
+                </Border>
+            </Grid>
+
+            <!-- 5. Settings (Leftmost in RTL) -->
+            <Grid Grid.Column="4"
+                  BindingContext="{Binding SettingsItem}"
+                  x:DataType="models:BottomNavItemModel"
+                  Style="{StaticResource BottomNavItemTapAreaStyle}">
+                <Grid.GestureRecognizers>
+                    <TapGestureRecognizer
+                        Command="{Binding Source={RelativeSource AncestorType={x:Type vm:BottomNavBarViewModel}}, Path=SelectTabCommand}"
+                        CommandParameter="{Binding Tab}" />
+                </Grid.GestureRecognizers>
+                <Border Style="{StaticResource BottomNavItemPillStyle}">
+                    <VerticalStackLayout Spacing="3" HorizontalOptions="Center" VerticalOptions="Center">
+                        <Grid HorizontalOptions="Center" VerticalOptions="Center">
+                            <Label Text="{Binding IconGlyph}"
+                                   Style="{StaticResource BottomNavItemIconStyle}" />
+                            <Border IsVisible="{Binding HasBadge}"
+                                    Style="{StaticResource BottomNavBadgeDotStyle}" />
+                        </Grid>
+                        <Label Text="{Binding Title}"
+                               Style="{StaticResource BottomNavItemLabelStyle}" />
+                    </VerticalStackLayout>
+                </Border>
+            </Grid>
+
+        </Grid>
+    </Border>
+</ContentView>

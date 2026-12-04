@@ -25,6 +25,7 @@ namespace KopolArt.Mobile.Views
         protected override void OnAppearing()
         {
             base.OnAppearing();
+            BottomNavBar?.Refresh();
             _viewModel.RefreshStorageMetrics();
             _ = _viewModel.CheckUpdateSilentlyAsync();
 
