@@ -6,6 +6,7 @@ namespace KopolArt.Mobile.Presentation
     public class DownloadDisplayItem : INotifyPropertyChanged
     {
         private bool _canSetAsWallpaper;
+        private bool _isInWallpaperPlaylist;
 
         public string Id { get; set; } = string.Empty;
         public string FileName { get; set; } = string.Empty;
@@ -54,6 +55,22 @@ namespace KopolArt.Mobile.Presentation
                 OnPropertyChanged();
             }
         }
+
+        public bool IsInWallpaperPlaylist
+        {
+            get => _isInWallpaperPlaylist;
+            set
+            {
+                if (_isInWallpaperPlaylist == value)
+                    return;
+
+                _isInWallpaperPlaylist = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(PlaylistButtonText));
+            }
+        }
+
+        public string PlaylistButtonText => _isInWallpaperPlaylist ? "حذف از پلی‌لیست" : "افزودن به پلی‌لیست";
 
         public event PropertyChangedEventHandler? PropertyChanged;
 

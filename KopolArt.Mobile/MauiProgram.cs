@@ -23,6 +23,13 @@ namespace KopolArt.Mobile
             Platforms.Android.CollectionViewSetup.ConfigureCollectionView();
             Platforms.Android.LabelSetup.ConfigureLabel();
 
+            builder.ConfigureMauiHandlers(handlers =>
+            {
+#if ANDROID
+                handlers.AddHandler<Controls.QrCameraPreviewView, Platforms.Android.Controls.AndroidQrCameraPreviewHandler>();
+#endif
+            });
+
             // Dependency Injection
             builder.Services
                 .AddPlatformServices()

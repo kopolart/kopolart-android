@@ -10,6 +10,7 @@ namespace KopolArt.Mobile.ViewModels
     {
         private readonly UpdateService _updateService;
         private readonly ICustomAlertService _customAlertService;
+        private readonly IStoreRatingService? _storeRatingService;
 
         private bool _isCheckingUpdate;
         public bool IsCheckingUpdate
@@ -39,11 +40,23 @@ namespace KopolArt.Mobile.ViewModels
         public ICommand OpenUpdatesHistoryCommand { get; }
         public ICommand CheckForUpdateCommand { get; }
         public ICommand CopyDiagnosticsCommand { get; }
+        public ICommand RateAppCommand { get; }
 
-        public AboutViewModel(UpdateService updateService, ICustomAlertService customAlertService)
+        public bool SupportsStoreRating => _storeRatingService?.SupportsStoreRating ?? false;
+        public string RateButtonText => _storeRatingService?.RateButtonText ?? string.Empty;
+        public string RateCardSubtitle => _storeRatingService?.RateCardSubtitle ?? string.Empty;
+
+        public AboutViewModel(UpdateService updateService, ICustomAlertService customAlertService, IStoreRatingService? storeRatingService = null)
         {
             _updateService = updateService;
             _customAlertService = customAlertService;
+            _storeRatingService = storeRatingService;
+
+            RateAppCommand = new Command(async () =>
+            {
+                if (_storeRatingService != null)
+                    await _storeRatingService.ShowRatingDialogAndOpenStoreAsync();
+            });
 
             BackCommand = new Command(async () => await NavigationHelper.GoBackSafelyAsync());
             OpenUpdatesHistoryCommand = new Command(async () => await Shell.Current.GoToAsync(nameof(UpdatesHistoryPage)));

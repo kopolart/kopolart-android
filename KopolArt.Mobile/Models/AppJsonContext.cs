@@ -30,6 +30,11 @@ namespace KopolArt.Mobile.Models
     [JsonSerializable(typeof(UpdateInfo))]
     [JsonSerializable(typeof(List<UpdateRelease>))]
     [JsonSerializable(typeof(UpdateRelease))]
+    [JsonSerializable(typeof(WallpaperPlaylistConfig))]
+    [JsonSerializable(typeof(WallpaperPlaylistEntry))]
+    [JsonSerializable(typeof(List<WallpaperPlaylistEntry>))]
+    [JsonSerializable(typeof(WallpaperRotationInterval))]
+    [JsonSerializable(typeof(WallpaperTarget))]
     public partial class AppJsonContext : JsonSerializerContext
     {
     }

@@ -15,6 +15,7 @@ namespace KopolArt.Mobile.ViewModels
         private readonly IHomeScreenService? _homeScreenService;
         private readonly INotificationPermissionService? _notificationPermissionService;
         private readonly INewContentNotifier? _newContentNotifier;
+        private readonly IStoreRatingService? _storeRatingService;
 
         private bool _showLoadingOnNavigation;
         private bool _openDashboardAtStartup;
@@ -238,6 +239,10 @@ namespace KopolArt.Mobile.ViewModels
 
         public bool IsPinWidgetSupported => _homeScreenService?.IsPinWidgetSupported() ?? false;
         public bool IsPinShortcutSupported => _homeScreenService?.IsPinShortcutSupported() ?? false;
+        public bool SupportsStoreRating => _storeRatingService?.SupportsStoreRating ?? false;
+        public string RateButtonText => _storeRatingService?.RateButtonText ?? string.Empty;
+        public string RateCardSubtitle => _storeRatingService?.RateCardSubtitle ?? string.Empty;
+        public ICommand RateAppCommand { get; }
 
         public event EventHandler<(UpdateInfo Info, List<UpdateRelease> Releases)>? RequestShowUpdatePopup;
 
@@ -251,7 +256,8 @@ namespace KopolArt.Mobile.ViewModels
             IDownloadHistoryService? downloadHistoryService = null,
             IHomeScreenService? homeScreenService = null,
             INotificationPermissionService? notificationPermissionService = null,
-            INewContentNotifier? newContentNotifier = null)
+            INewContentNotifier? newContentNotifier = null,
+            IStoreRatingService? storeRatingService = null)
         {
             _settingsService = settingsService;
             _downloadFolderPickerService = downloadFolderPickerService;
@@ -263,6 +269,7 @@ namespace KopolArt.Mobile.ViewModels
             _homeScreenService = homeScreenService;
             _notificationPermissionService = notificationPermissionService;
             _newContentNotifier = newContentNotifier;
+            _storeRatingService = storeRatingService;
 
             _showLoadingOnNavigation = _settingsService.Settings.ShowLoadingOnNavigation;
             _openDashboardAtStartup = _settingsService.Settings.OpenDashboardAtStartup;
@@ -292,15 +299,7 @@ namespace KopolArt.Mobile.ViewModels
                 var success = await _backupService.ImportBackupAsync();
                 if (success)
                 {
-                    ShowLoadingOnNavigation = _settingsService.Settings.ShowLoadingOnNavigation;
-                    OpenDashboardAtStartup = _settingsService.Settings.OpenDashboardAtStartup;
-                    RestoreLastPageAtStartup = _settingsService.Settings.RestoreLastPageAtStartup;
-                    AutoClearCacheOnExit = _settingsService.Settings.AutoClearCacheOnExit;
-                    NotifyNewContent = _settingsService.Settings.NotifyNewContent;
-                    SelectedTheme = _settingsService.Settings.AppThemeMode;
-                    SelectedWidgetOpacity = _settingsService.Settings.WidgetOpacity;
-                    UpdateDownloadFolderState();
-                    RefreshStorageMetrics();
+                    SyncUiFromSettings();
                 }
             });
             OpenOnboardingCommand = new Command(async () => await Shell.Current.GoToAsync("OnboardingPage"));
@@ -310,10 +309,43 @@ namespace KopolArt.Mobile.ViewModels
             PinWidgetCommand = new Command(async () => await PinWidgetAsync());
             PinShortcutCommand = new Command(async () => await PinShortcutAsync());
             SendTestPostNotificationCommand = new Command(async () => await SendTestPostNotificationAsync());
+            RateAppCommand = new Command(async () =>
+            {
+                if (_storeRatingService != null)
+                    await _storeRatingService.ShowRatingDialogAndOpenStoreAsync();
+            });
 
             UpdateDownloadFolderState();
             RefreshStorageMetrics();
             _ = CheckUpdateSilentlyAsync();
+        }
+
+        public void SyncUiFromSettings()
+        {
+            var s = _settingsService.Settings;
+            _showLoadingOnNavigation = s.ShowLoadingOnNavigation;
+            _openDashboardAtStartup = s.OpenDashboardAtStartup;
+            _restoreLastPageAtStartup = s.RestoreLastPageAtStartup;
+            _autoClearCacheOnExit = s.AutoClearCacheOnExit;
+            _notifyNewContent = s.NotifyNewContent;
+            _selectedTheme = s.AppThemeMode;
+            _selectedWidgetOpacity = s.WidgetOpacity;
+            _askBeforeDownload = !s.DontShowDownloadPromptAgain;
+
+            OnPropertyChanged(nameof(ShowLoadingOnNavigation));
+            OnPropertyChanged(nameof(OpenDashboardAtStartup));
+            OnPropertyChanged(nameof(RestoreLastPageAtStartup));
+            OnPropertyChanged(nameof(AutoClearCacheOnExit));
+            OnPropertyChanged(nameof(NotifyNewContent));
+            OnPropertyChanged(nameof(SelectedTheme));
+            OnPropertyChanged(nameof(IsSystemThemeSelected));
+            OnPropertyChanged(nameof(IsLightThemeSelected));
+            OnPropertyChanged(nameof(IsDarkThemeSelected));
+            OnPropertyChanged(nameof(SelectedWidgetOpacity));
+            OnPropertyChanged(nameof(AskBeforeDownload));
+
+            UpdateDownloadFolderState();
+            RefreshStorageMetrics();
         }
 
         public void RefreshStorageMetrics()

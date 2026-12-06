@@ -130,6 +130,7 @@ namespace KopolArt.Mobile.Views
             SubscribeEvents();
             UpdateOrientationLayout();
             _viewModel.UsageTrackerService.StartBrowsingTracking();
+            Helpers.OfflineFontHelper.PrewarmInBackground();
         }
 
         protected override void OnDisappearing()

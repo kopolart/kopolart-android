@@ -15,7 +15,7 @@
     <Grid RowDefinitions="*,Auto">
         <Grid Grid.Row="0" RowDefinitions="Auto,Auto,Auto,Auto,*" Padding="16,14,16,8" RowSpacing="12">
         <!-- 1. Top Bar -->
-        <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" VerticalOptions="Center">
+        <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="6" VerticalOptions="Center">
             <!-- Back Button -->
             <Border Style="{StaticResource TopBarBackButtonStyle}">
                 <Border.GestureRecognizers>
@@ -27,11 +27,20 @@
 
             <!-- Title -->
             <Label Grid.Column="1"
-                   Text="سوابق دانلود فایل‌ها"
+                   Text="سوابق دانلود"
                    Style="{StaticResource TopBarTitleStyle}" />
 
-            <!-- Clear All Downloads Button -->
+            <!-- Auto Wallpaper Playlist Button -->
             <Button Grid.Column="2"
+                    Text="پلی‌لیست چرخش"
+                    Command="{Binding OpenWallpaperPlaylistCommand}"
+                    Style="{StaticResource LuxuryGhostButtonStyle}"
+                    HeightRequest="34"
+                    Padding="10,0"
+                    FontSize="11" />
+
+            <!-- Clear All Downloads Button -->
+            <Button Grid.Column="3"
                     Text="پاک‌سازی کل"
                     Command="{Binding ClearAllCommand}"
                     Style="{StaticResource TopBarDestructiveButtonStyle}" />
@@ -336,12 +345,23 @@
                                 </Border>
 
                                 <!-- Wallpaper Action: only for downloaded wallpaper images verified as usable portraits -->
-                                <Button Grid.Row="3"
-                                        Text="تنظیم به‌عنوان پس‌زمینه گوشی"
-                                        IsVisible="{Binding CanSetAsWallpaper}"
-                                        Command="{Binding Source={RelativeSource AncestorType={x:Type vm:DownloadHistoryViewModel}}, Path=SetWallpaperCommand}"
-                                        CommandParameter="{Binding .}"
-                                        Style="{StaticResource LuxuryAccentButtonStyle}" />
+                                <Grid Grid.Row="3"
+                                      ColumnDefinitions="*,Auto"
+                                      ColumnSpacing="8"
+                                      IsVisible="{Binding CanSetAsWallpaper}">
+                                    <Button Grid.Column="0"
+                                            Text="تنظیم به‌عنوان پس‌زمینه گوشی"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:DownloadHistoryViewModel}}, Path=SetWallpaperCommand}"
+                                            CommandParameter="{Binding .}"
+                                            Style="{StaticResource LuxuryAccentButtonStyle}" />
+                                    <Button Grid.Column="1"
+                                            Text="{Binding PlaylistButtonText}"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:DownloadHistoryViewModel}}, Path=TogglePlaylistCommand}"
+                                            CommandParameter="{Binding .}"
+                                            Style="{StaticResource LuxuryGhostButtonStyle}"
+                                            Padding="10,0"
+                                            FontSize="11" />
+                                </Grid>
 
                                 <!-- Bottom Row: Action Buttons -->
                                 <Grid Grid.Row="4" ColumnDefinitions="*,*" ColumnSpacing="10" Margin="0,4,0,0">

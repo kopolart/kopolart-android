@@ -1,0 +1,27 @@
+<Project>
+	<!-- Override Microsoft.Maui.Controls SingleProject default AndroidManifest assignment
+	     at both evaluation and target execution time (must remain relative to $(ProjectDir)). -->
+	<PropertyGroup Condition="'$(Distribution)' == 'Bazaar'">
+		<AndroidManifest>Platforms\Android\AndroidManifest.Bazaar.xml</AndroidManifest>
+	</PropertyGroup>
+	<PropertyGroup Condition="'$(Distribution)' == 'Myket'">
+		<AndroidManifest>Platforms\Android\AndroidManifest.Myket.xml</AndroidManifest>
+	</PropertyGroup>
+	<PropertyGroup Condition="'$(Distribution)' == 'Direct' or '$(Distribution)' == ''">
+		<AndroidManifest>Platforms\Android\AndroidManifest.Direct.xml</AndroidManifest>
+	</PropertyGroup>
+
+	<Target Name="_SelectDistributionAndroidManifest"
+	        BeforeTargets="BeforeBuild;_ValidateAndroidPackageProperties;_GetAndroidPackageName;_GenerateJavaStubs;_ManifestMerger;_CompileResources">
+		<PropertyGroup Condition="'$(Distribution)' == 'Bazaar'">
+			<AndroidManifest>Platforms\Android\AndroidManifest.Bazaar.xml</AndroidManifest>
+		</PropertyGroup>
+		<PropertyGroup Condition="'$(Distribution)' == 'Myket'">
+			<AndroidManifest>Platforms\Android\AndroidManifest.Myket.xml</AndroidManifest>
+		</PropertyGroup>
+		<PropertyGroup Condition="'$(Distribution)' == 'Direct' or '$(Distribution)' == ''">
+			<AndroidManifest>Platforms\Android\AndroidManifest.Direct.xml</AndroidManifest>
+		</PropertyGroup>
+		<Message Importance="high" Text="[Manifest] Selected $(AndroidManifest) for Distribution=$(Distribution)" />
+	</Target>
+</Project>

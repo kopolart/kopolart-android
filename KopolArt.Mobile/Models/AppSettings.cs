@@ -15,5 +15,7 @@
         public bool DontShowDownloadPromptAgain { get; set; } = false;
         public int WidgetOpacity { get; set; } = 100;
         public bool NotifyNewContent { get; set; } = true;
+        public bool HasHandledStoreRatingPrompt { get; set; } = false;
+        public int AppLaunchCount { get; set; } = 0;
     }
 }

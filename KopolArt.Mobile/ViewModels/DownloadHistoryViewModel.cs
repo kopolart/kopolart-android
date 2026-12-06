@@ -16,6 +16,7 @@ namespace KopolArt.Mobile.ViewModels
         private readonly ICustomAlertService _customAlertService;
         private readonly IDownloadService _downloadService;
         private readonly IWallpaperService _wallpaperService;
+        private readonly IWallpaperPlaylistService? _wallpaperPlaylistService;
         private readonly ConcurrentDictionary<string, bool> _wallpaperEligibility = new(StringComparer.Ordinal);
         private DownloadSortOrder _currentSort = DownloadSortOrder.Newest;
         private string _totalDownloadCount = "...";
@@ -63,6 +64,8 @@ namespace KopolArt.Mobile.ViewModels
         public ICommand DeleteItemCommand { get; }
         public ICommand ShareItemCommand { get; }
         public ICommand SetWallpaperCommand { get; }
+        public ICommand TogglePlaylistCommand { get; }
+        public ICommand OpenWallpaperPlaylistCommand { get; }
         public ICommand ClearAllCommand { get; }
         public ICommand ChangeSortCommand { get; }
 
@@ -70,12 +73,14 @@ namespace KopolArt.Mobile.ViewModels
             IDownloadHistoryService downloadHistoryService,
             ICustomAlertService customAlertService,
             IDownloadService downloadService,
-            IWallpaperService wallpaperService)
+            IWallpaperService wallpaperService,
+            IWallpaperPlaylistService? wallpaperPlaylistService = null)
         {
             _downloadHistoryService = downloadHistoryService;
             _customAlertService = customAlertService;
             _downloadService = downloadService;
             _wallpaperService = wallpaperService;
+            _wallpaperPlaylistService = wallpaperPlaylistService;
 
             OpenFileCommand = new Command<DownloadDisplayItem>(async item => await OpenFileAsync(item));
             RedownloadCommand = new Command<DownloadDisplayItem>(async item => await RedownloadAsync(item));
@@ -83,6 +88,8 @@ namespace KopolArt.Mobile.ViewModels
             DeleteItemCommand = new Command<DownloadDisplayItem>(async item => await DeleteItemAsync(item));
             ShareItemCommand = new Command<DownloadDisplayItem>(async item => await ShareItemAsync(item));
             SetWallpaperCommand = new Command<DownloadDisplayItem>(async item => await OpenWallpaperPreviewAsync(item));
+            TogglePlaylistCommand = new Command<DownloadDisplayItem>(async item => await TogglePlaylistAsync(item));
+            OpenWallpaperPlaylistCommand = new Command(async () => await Shell.Current.GoToAsync(nameof(Views.WallpaperPlaylistPage)));
             ClearAllCommand = new Command(async () => await ClearAllAsync());
             ChangeSortCommand = new Command(async () => await ShowSortMenuAsync());
 
@@ -129,6 +136,18 @@ namespace KopolArt.Mobile.ViewModels
 
             var (totalCount, totalBytes) = await statsTask;
             var items = await itemsTask;
+            var playlistPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (_wallpaperPlaylistService != null)
+            {
+                var playlistConfig = await _wallpaperPlaylistService.GetConfigAsync();
+                foreach (var entry in playlistConfig.Entries)
+                {
+                    if (!string.IsNullOrWhiteSpace(entry.LocalFilePath))
+                    {
+                        playlistPaths.Add(entry.LocalFilePath);
+                    }
+                }
+            }
             bool isDark = Application.Current?.RequestedTheme == AppTheme.Dark;
 
             MainThread.BeginInvokeOnMainThread(() =>
@@ -178,7 +197,9 @@ namespace KopolArt.Mobile.ViewModels
                         IsWallpaperCandidate = isWallpaperCandidate,
                         CanSetAsWallpaper = isWallpaperCandidate
                             && _wallpaperEligibility.TryGetValue(item.Id, out bool canSetWallpaper)
-                            && canSetWallpaper
+                            && canSetWallpaper,
+                        IsInWallpaperPlaylist = !string.IsNullOrWhiteSpace(item.LocalFilePath)
+                            && playlistPaths.Contains(item.LocalFilePath)
                     });
                 }
 
@@ -243,6 +264,23 @@ namespace KopolArt.Mobile.ViewModels
                     if (item.Id == itemId)
                         item.CanSetAsWallpaper = true;
                 }
+            }
+        }
+
+        private async Task TogglePlaylistAsync(DownloadDisplayItem? item)
+        {
+            if (item == null || _wallpaperPlaylistService == null || string.IsNullOrWhiteSpace(item.LocalFilePath))
+                return;
+
+            if (item.IsInWallpaperPlaylist)
+            {
+                await _wallpaperPlaylistService.RemoveEntryAsync(item.LocalFilePath);
+                item.IsInWallpaperPlaylist = false;
+            }
+            else
+            {
+                await _wallpaperPlaylistService.AddEntryAsync(item.FileName, item.LocalFilePath);
+                item.IsInWallpaperPlaylist = true;
             }
         }
 

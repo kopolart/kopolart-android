@@ -20,15 +20,13 @@ namespace KopolArt.Mobile.Services
             {
                 if (_isInitialized) return;
 
-                if (File.Exists(BookmarkFilePath))
+                var loaded = await AtomicJsonStore.ReadJsonWithBackupFallbackAsync(
+                    BookmarkFilePath,
+                    AppJsonContext.Default.ListBookmarkItem);
+                if (loaded != null)
                 {
-                    var json = await File.ReadAllTextAsync(BookmarkFilePath);
-                    var loaded = JsonSerializer.Deserialize(json, AppJsonContext.Default.ListBookmarkItem);
-                    if (loaded != null)
-                    {
-                        _items.Clear();
-                        _items.AddRange(loaded.OrderByDescending(x => x.SavedAtUtc));
-                    }
+                    _items.Clear();
+                    _items.AddRange(loaded.OrderByDescending(x => x.SavedAtUtc));
                 }
                 _isInitialized = true;
             }
@@ -285,7 +283,7 @@ namespace KopolArt.Mobile.Services
             try
             {
                 var json = JsonSerializer.Serialize(_items, AppJsonContext.Default.ListBookmarkItem);
-                await File.WriteAllTextAsync(BookmarkFilePath, json);
+                await AtomicJsonStore.WriteAtomicAsync(BookmarkFilePath, json);
             }
             catch (Exception ex)
             {

@@ -148,7 +148,7 @@ namespace KopolArt.Mobile.Platforms.Android
                 if (controller != null)
                 {
                     controller.Show(WindowInsetsCompat.Type.SystemBars());
-                    bool isDark = MainActivity.IsDarkModeFromCookie();
+                    bool isDark = MainActivity.ResolveEffectiveDarkMode();
                     controller.AppearanceLightStatusBars = !isDark;
                     controller.AppearanceLightNavigationBars = !isDark;
                 }

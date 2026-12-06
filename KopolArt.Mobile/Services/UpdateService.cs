@@ -5,7 +5,6 @@ namespace KopolArt.Mobile.Services
 {
     public class UpdateService
     {
-        private readonly HttpClient _httpClient;
         private readonly IAppInstaller _installer;
         private readonly IUpdateDownloader _downloader;
         private bool _hasAvailableUpdate;
@@ -27,13 +26,6 @@ namespace KopolArt.Mobile.Services
         {
             _installer = installer;
             _downloader = downloader;
-            _httpClient = new HttpClient
-            {
-                // Bounds the update-JSON fetch and the APK time-to-first-byte
-                // so a stalled connection can never hang the UI forever.
-                Timeout = TimeSpan.FromSeconds(30)
-            };
-            _httpClient.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", Constants.Network.AppUserAgent);
         }
 
         /// <summary>
@@ -46,7 +38,7 @@ namespace KopolArt.Mobile.Services
                 return true;
 
             if (DateTime.TryParse(lastRemindedStr, System.Globalization.CultureInfo.InvariantCulture,
-                    System.Globalization.DateTimeStyles.None, out var lastDate))
+                    System.Globalization.DateTimeStyles.RoundtripKind, out var lastDate))
             {
                 return (DateTime.UtcNow - lastDate).TotalHours >= 24;
             }
@@ -233,11 +225,40 @@ namespace KopolArt.Mobile.Services
             return _downloader.DownloadUpdateAsync(url, progressCallback, cancellationToken);
         }
 
+        public async Task<bool> VerifyFileSha256Async(string filePath, string? expectedSha256)
+        {
+            if (string.IsNullOrWhiteSpace(expectedSha256))
+            {
+                return true;
+            }
+
+            if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath))
+            {
+                return false;
+            }
+
+            try
+            {
+                await using var stream = File.OpenRead(filePath);
+                var hashBytes = await System.Security.Cryptography.SHA256.HashDataAsync(stream).ConfigureAwait(false);
+                var actualHex = Convert.ToHexString(hashBytes);
+                return string.Equals(actualHex, expectedSha256.Trim(), StringComparison.OrdinalIgnoreCase);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[UpdateService] SHA-256 verification error: {ex.Message}");
+                return false;
+            }
+        }
+
         /// <summary>
         /// True when the distribution store owns updates (Cafe Bazaar build). The UI must then
         /// redirect to the store instead of downloading and installing an APK.
         /// </summary>
         public bool IsStoreManagedUpdate => _installer.IsStoreManagedUpdate;
+        public string UpdateButtonText => _installer.UpdateButtonText;
+        public string StoreUnavailableTitle => _installer.StoreUnavailableTitle;
+        public string StoreUnavailableMessage => _installer.StoreUnavailableMessage;
 
         /// <summary>
         /// Opens this app's page in the store so the user can install the update there.

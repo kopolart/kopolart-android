@@ -82,29 +82,27 @@ namespace KopolArt.Mobile.Services
             {
                 if (_isInitialized) return;
 
-                if (File.Exists(SessionsFilePath))
+                var loaded = await AtomicJsonStore.ReadJsonWithBackupFallbackAsync(
+                    SessionsFilePath,
+                    AppJsonContext.Default.ListUsageRecord);
+                if (loaded != null)
                 {
-                    var json = await File.ReadAllTextAsync(SessionsFilePath);
-                    var loaded = JsonSerializer.Deserialize(json, AppJsonContext.Default.ListUsageRecord);
-                    if (loaded != null)
+                    lock (_lock)
                     {
-                        lock (_lock)
-                        {
-                            var activeCurrent = _currentSession;
-                            _sessions.Clear();
-                            _sessions.AddRange(loaded);
+                        var activeCurrent = _currentSession;
+                        _sessions.Clear();
+                        _sessions.AddRange(loaded);
 
-                            if (activeCurrent != null)
+                        if (activeCurrent != null)
+                        {
+                            var existingIdx = _sessions.FindIndex(x => x.SessionId == activeCurrent.SessionId);
+                            if (existingIdx >= 0)
                             {
-                                var existingIdx = _sessions.FindIndex(x => x.SessionId == activeCurrent.SessionId);
-                                if (existingIdx >= 0)
-                                {
-                                    _sessions[existingIdx] = activeCurrent;
-                                }
-                                else
-                                {
-                                    _sessions.Insert(0, activeCurrent);
-                                }
+                                _sessions[existingIdx] = activeCurrent;
+                            }
+                            else
+                            {
+                                _sessions.Insert(0, activeCurrent);
                             }
                         }
                     }
@@ -595,7 +593,7 @@ namespace KopolArt.Mobile.Services
             try
             {
                 var json = JsonSerializer.Serialize(_sessions, AppJsonContext.Default.ListUsageRecord);
-                await File.WriteAllTextAsync(SessionsFilePath, json);
+                await AtomicJsonStore.WriteAtomicAsync(SessionsFilePath, json);
             }
             catch (Exception ex)
             {

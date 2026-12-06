@@ -1,0 +1,191 @@
+﻿<?xml version="1.0" encoding="UTF-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:KopolArt.Mobile.ViewModels"
+             xmlns:presentation="clr-namespace:KopolArt.Mobile.Presentation"
+             xmlns:helpers="clr-namespace:KopolArt.Mobile.Helpers"
+             x:Class="KopolArt.Mobile.Views.WallpaperPlaylistPage"
+             x:DataType="vm:WallpaperPlaylistViewModel"
+             BackgroundColor="{AppThemeBinding Light={StaticResource BrandBackground}, Dark={StaticResource BrandBackgroundDark}}"
+             Shell.NavBarIsVisible="False"
+             FlowDirection="RightToLeft">
+
+    <Grid RowDefinitions="Auto,*" Padding="16,14,16,12" RowSpacing="12">
+        <!-- Top Bar -->
+        <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" VerticalOptions="Center">
+            <Border Style="{StaticResource TopBarBackButtonStyle}">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding BackCommand}" />
+                </Border.GestureRecognizers>
+                <Label Text="{x:Static helpers:KopolArtFaIcons.Back}"
+                       Style="{StaticResource TopBarBackIconStyle}" />
+            </Border>
+
+            <Label Grid.Column="1"
+                   Text="تغییر خودکار والپیپر"
+                   Style="{StaticResource TopBarTitleStyle}" />
+
+            <Button Grid.Column="2"
+                    Text="پاک‌سازی"
+                    Command="{Binding ClearAllCommand}"
+                    IsVisible="{Binding HasEntries}"
+                    Style="{StaticResource TopBarDestructiveButtonStyle}" />
+        </Grid>
+
+        <ScrollView Grid.Row="1" VerticalScrollBarVisibility="Never">
+            <VerticalStackLayout Spacing="12">
+                <!-- Schedule & Options Card -->
+                <Border Style="{StaticResource LuxuryCardStyle}" Padding="16">
+                    <VerticalStackLayout Spacing="12">
+                        <Grid ColumnDefinitions="*,Auto" VerticalOptions="Center">
+                            <VerticalStackLayout Grid.Column="0" Spacing="2">
+                                <Label Text="پلی لیست تغییر خودکار والپیپر"
+                                       Style="{StaticResource CardSectionTitleLabelStyle}" />
+                                <Label Text="{Binding StatusSummary}"
+                                       Style="{StaticResource CardRowSubtitleLabelStyle}" />
+                            </VerticalStackLayout>
+                            <Switch Grid.Column="1"
+                                    IsToggled="{Binding IsEnabled}"
+                                    OnColor="{AppThemeBinding Light={StaticResource BrandPrimary}, Dark={StaticResource BrandPrimaryDark}}" />
+                        </Grid>
+
+                        <BoxView Style="{StaticResource CardDividerBoxViewStyle}" />
+
+                        <!-- Interval & Target Selectors using KopolArt CustomAlert -->
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                            <VerticalStackLayout Grid.Column="0" Spacing="6">
+                                <Label Text="بازه زمانی:"
+                                       Style="{StaticResource CardRowSubtitleLabelStyle}" />
+                                <Border Style="{StaticResource SortButtonCardStyle}"
+                                        HorizontalOptions="Fill"
+                                        Padding="12,10">
+                                    <Border.GestureRecognizers>
+                                        <TapGestureRecognizer Command="{Binding SelectIntervalCommand}" />
+                                    </Border.GestureRecognizers>
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <Label Grid.Column="0"
+                                               Text="{Binding CurrentIntervalTitle}"
+                                               Style="{StaticResource SortLabelStyle}"
+                                               VerticalOptions="Center" />
+                                        <Label Grid.Column="1"
+                                               Text="{x:Static helpers:KopolArtFaIcons.SortAltDown}"
+                                               Style="{StaticResource SortIconStyle}"
+                                               VerticalOptions="Center" />
+                                    </Grid>
+                                </Border>
+                            </VerticalStackLayout>
+
+                            <VerticalStackLayout Grid.Column="1" Spacing="6">
+                                <Label Text="محل اعمال:"
+                                       Style="{StaticResource CardRowSubtitleLabelStyle}" />
+                                <Border Style="{StaticResource SortButtonCardStyle}"
+                                        HorizontalOptions="Fill"
+                                        Padding="12,10">
+                                    <Border.GestureRecognizers>
+                                        <TapGestureRecognizer Command="{Binding SelectTargetCommand}" />
+                                    </Border.GestureRecognizers>
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <Label Grid.Column="0"
+                                               Text="{Binding CurrentTargetTitle}"
+                                               Style="{StaticResource SortLabelStyle}"
+                                               VerticalOptions="Center" />
+                                        <Label Grid.Column="1"
+                                               Text="{x:Static helpers:KopolArtFaIcons.SortAltDown}"
+                                               Style="{StaticResource SortIconStyle}"
+                                               VerticalOptions="Center" />
+                                    </Grid>
+                                </Border>
+                            </VerticalStackLayout>
+                        </Grid>
+
+                        <Grid ColumnDefinitions="*,Auto" VerticalOptions="Center">
+                            <Label Grid.Column="0"
+                                   Text="ترتیب تصادفی (Shuffle)"
+                                   Style="{StaticResource CardRowTitleLabelStyle}"
+                                   VerticalOptions="Center" />
+                            <Switch Grid.Column="1"
+                                    IsToggled="{Binding Shuffle}"
+                                    OnColor="{AppThemeBinding Light={StaticResource BrandPrimary}, Dark={StaticResource BrandPrimaryDark}}" />
+                        </Grid>
+
+                        <Button Text="تعویض والپیپر همین الان"
+                                Command="{Binding RotateNowCommand}"
+                                IsEnabled="{Binding HasEntries}"
+                                Style="{StaticResource LuxuryPrimaryButtonStyle}" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Empty State -->
+                <Border Style="{StaticResource LuxuryCardStyle}"
+                        Padding="20"
+                        IsVisible="{Binding IsEmpty}">
+                    <VerticalStackLayout Spacing="8" HorizontalOptions="Center">
+                        <Label Text="{x:Static helpers:KopolArtFaIcons.Image}"
+                               FontFamily="KopolArtFa"
+                               FontSize="30"
+                               HorizontalOptions="Center"
+                               TextColor="{AppThemeBinding Light={StaticResource BrandSecondary}, Dark={StaticResource BrandAccent}}" />
+                        <Label Text="پلی‌لیست خالی است"
+                               Style="{StaticResource CardSectionTitleLabelStyle}"
+                               HorizontalOptions="Center" />
+                        <Label Text="والپیپرهای دانلودشده را از بخش دانلودها به این لیست اضافه کنید."
+                               Style="{StaticResource CardRowSubtitleLabelStyle}"
+                               HorizontalTextAlignment="Center" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Playlist Entries with Thumbnail -->
+                <VerticalStackLayout Spacing="10"
+                                     IsVisible="{Binding HasEntries}"
+                                     BindableLayout.ItemsSource="{Binding Entries}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="presentation:WallpaperPlaylistDisplayItem">
+                            <Border Style="{StaticResource LuxuryCardStyle}" Padding="10">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" VerticalOptions="Center">
+                                    <!-- Small Wallpaper Thumbnail -->
+                                    <Border Grid.Column="0"
+                                            WidthRequest="52"
+                                            HeightRequest="72"
+                                            StrokeThickness="1"
+                                            Stroke="{AppThemeBinding Light={StaticResource CardBorderLight}, Dark={StaticResource CardBorderDark}}"
+                                            BackgroundColor="{AppThemeBinding Light={StaticResource BrandBackground}, Dark={StaticResource BrandBackgroundDark}}"
+                                            StrokeShape="RoundRectangle 10">
+                                        <Grid>
+                                            <Image Source="{Binding ThumbnailSource}"
+                                                   Aspect="AspectFill"
+                                                   IsVisible="{Binding HasThumbnail}" />
+                                            <Label Text="{x:Static helpers:KopolArtFaIcons.Image}"
+                                                   FontFamily="KopolArtFa"
+                                                   FontSize="20"
+                                                   HorizontalOptions="Center"
+                                                   VerticalOptions="Center"
+                                                   IsVisible="{Binding ShowPlaceholder}"
+                                                   TextColor="{AppThemeBinding Light={StaticResource BrandSecondary}, Dark={StaticResource BrandAccent}}" />
+                                        </Grid>
+                                    </Border>
+
+                                    <VerticalStackLayout Grid.Column="1" Spacing="3" VerticalOptions="Center">
+                                        <Label Text="{Binding FileName}"
+                                               Style="{StaticResource CardRowTitleLabelStyle}"
+                                               LineBreakMode="TailTruncation" />
+                                        <Label Text="{Binding LocalFilePath}"
+                                               Style="{StaticResource CardRowSubtitleLabelStyle}"
+                                               LineBreakMode="MiddleTruncation"
+                                               MaxLines="1" />
+                                    </VerticalStackLayout>
+
+                                    <Button Grid.Column="2"
+                                            Text="حذف"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:WallpaperPlaylistViewModel}}, Path=RemoveEntryCommand}"
+                                            CommandParameter="{Binding .}"
+                                            Style="{StaticResource TopBarDestructiveButtonStyle}"
+                                            VerticalOptions="Center" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>

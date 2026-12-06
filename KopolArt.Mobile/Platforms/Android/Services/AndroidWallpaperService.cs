@@ -44,6 +44,9 @@ namespace KopolArt.Mobile.Platforms.Android.Services
         public Task<WallpaperPreview?> CreatePreviewAsync(string localPath) =>
             Task.Run(() => CreatePreview(localPath));
 
+        public Task<string?> GetOrCreateThumbnailAsync(string localPath) =>
+            Task.Run(() => CreateThumbnail(localPath));
+
         public Task<WallpaperSetResult> SetAsync(string localPath, WallpaperCrop crop, WallpaperTarget target) =>
             Task.Run(() => ApplyWallpaper(localPath, crop, target));
 
@@ -151,9 +154,21 @@ namespace KopolArt.Mobile.Platforms.Android.Services
             }
             finally
             {
-                scaled?.Recycle();
-                cropped?.Recycle();
-                decoded?.Recycle();
+                if (scaled != null && !ReferenceEquals(scaled, cropped) && !ReferenceEquals(scaled, decoded))
+                {
+                    scaled.Recycle();
+                    scaled.Dispose();
+                }
+                if (cropped != null && !ReferenceEquals(cropped, decoded))
+                {
+                    cropped.Recycle();
+                    cropped.Dispose();
+                }
+                if (decoded != null)
+                {
+                    decoded.Recycle();
+                    decoded.Dispose();
+                }
             }
         }
 
@@ -246,9 +261,21 @@ namespace KopolArt.Mobile.Platforms.Android.Services
             }
             finally
             {
-                scaled?.Recycle();
-                cropped?.Recycle();
-                source?.Recycle();
+                if (scaled != null && !ReferenceEquals(scaled, cropped) && !ReferenceEquals(scaled, source))
+                {
+                    scaled.Recycle();
+                    scaled.Dispose();
+                }
+                if (cropped != null && !ReferenceEquals(cropped, source))
+                {
+                    cropped.Recycle();
+                    cropped.Dispose();
+                }
+                if (source != null)
+                {
+                    source.Recycle();
+                    source.Dispose();
+                }
             }
         }
 
@@ -330,7 +357,8 @@ namespace KopolArt.Mobile.Platforms.Android.Services
             var metrics = Context.Resources?.DisplayMetrics;
             int width = metrics?.WidthPixels ?? 1080;
             int height = metrics?.HeightPixels ?? 1920;
-            return (Math.Max(1, width), Math.Max(1, height));
+            // Normalize to portrait aspect so rotating to landscape never crops a phone wallpaper sideways.
+            return (Math.Max(1, Math.Min(width, height)), Math.Max(1, Math.Max(width, height)));
         }
 
         private static string GetPreviewFilePath(string localPath)
@@ -338,6 +366,71 @@ namespace KopolArt.Mobile.Platforms.Android.Services
             byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(localPath));
             string fileName = $"wallpaper-preview-{Convert.ToHexString(hash, 0, 8).ToLowerInvariant()}.jpg";
             return System.IO.Path.Combine(FileSystem.CacheDirectory, fileName);
+        }
+
+        private static string? CreateThumbnail(string localPath)
+        {
+            if (string.IsNullOrWhiteSpace(localPath)) return null;
+
+            byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(localPath));
+            string thumbPath = System.IO.Path.Combine(
+                FileSystem.CacheDirectory,
+                $"wallpaper-thumb-{Convert.ToHexString(hash, 0, 8).ToLowerInvariant()}.jpg");
+
+            if (File.Exists(thumbPath) && new FileInfo(thumbPath).Length > 0)
+                return thumbPath;
+
+            Bitmap? decoded = null;
+            Bitmap? cropped = null;
+            Bitmap? scaled = null;
+            try
+            {
+                var info = ReadImageInfo(localPath);
+                if (info == null) return null;
+
+                const int thumbWidth = 140;
+                const int thumbHeight = 200;
+                int sampleSize = ComputeSampleSize(info.Width, thumbWidth);
+                using var stream = OpenRead(localPath);
+                if (stream == null) return null;
+
+                using var opts = new BitmapFactory.Options { InSampleSize = sampleSize };
+                decoded = BitmapFactory.DecodeStream(stream, null, opts);
+                if (decoded == null) return null;
+
+                decoded = OrientToExif(decoded, localPath);
+                var coverCrop = ComputeCoverCrop(decoded.Width, decoded.Height, (double)thumbHeight / thumbWidth);
+                cropped = CropBitmap(decoded, coverCrop) ?? decoded;
+                scaled = Bitmap.CreateScaledBitmap(cropped, thumbWidth, thumbHeight, true);
+                var outputBitmap = scaled ?? cropped;
+
+                using var output = File.Create(thumbPath);
+                outputBitmap.Compress(Bitmap.CompressFormat.Jpeg!, 82, output);
+                return thumbPath;
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[AndroidWallpaperService] CreateThumbnail error: {ex.Message}");
+                return null;
+            }
+            finally
+            {
+                if (scaled != null && !ReferenceEquals(scaled, cropped) && !ReferenceEquals(scaled, decoded))
+                {
+                    scaled.Recycle();
+                    scaled.Dispose();
+                }
+                if (cropped != null && !ReferenceEquals(cropped, decoded))
+                {
+                    cropped.Recycle();
+                    cropped.Dispose();
+                }
+                if (decoded != null)
+                {
+                    decoded.Recycle();
+                    decoded.Dispose();
+                }
+            }
         }
 
         private static bool IsQuarterTurn(int orientation) => orientation is 5 or 6 or 7 or 8;
@@ -369,7 +462,7 @@ namespace KopolArt.Mobile.Platforms.Android.Services
 
             try
             {
-                var matrix = new Matrix();
+                using var matrix = new Matrix();
                 switch (orientation)
                 {
                     case 2: matrix.SetScale(-1, 1); break;

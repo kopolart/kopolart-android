@@ -233,6 +233,23 @@ namespace KopolArt.Mobile.Views
                 }
 
                 await _viewModel.CheckAndShowPostUpdateMessageAsync();
+                _ = TryPromptStoreRatingAsync();
+            }
+        }
+
+        private static async Task TryPromptStoreRatingAsync()
+        {
+            try
+            {
+                var ratingService = IPlatformApplication.Current?.Services.GetService<Services.IStoreRatingService>();
+                if (ratingService != null)
+                {
+                    await ratingService.TryPromptIfEligibleAsync();
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[DashboardPage] Store rating prompt error: {ex.Message}");
             }
         }
 

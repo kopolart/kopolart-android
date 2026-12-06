@@ -81,14 +81,7 @@ namespace KopolArt.Mobile.ViewModels
             if (!confirm) return;
 
             await _settingsService.ResetToDefaultsAsync();
-            ShowLoadingOnNavigation = _settingsService.Settings.ShowLoadingOnNavigation;
-            OpenDashboardAtStartup = _settingsService.Settings.OpenDashboardAtStartup;
-            RestoreLastPageAtStartup = _settingsService.Settings.RestoreLastPageAtStartup;
-            AutoClearCacheOnExit = _settingsService.Settings.AutoClearCacheOnExit;
-            NotifyNewContent = _settingsService.Settings.NotifyNewContent;
-            SelectedTheme = _settingsService.Settings.AppThemeMode;
-            SelectedWidgetOpacity = _settingsService.Settings.WidgetOpacity;
-            UpdateDownloadFolderState();
+            SyncUiFromSettings();
 
             await _customAlertService.ShowAlertAsync("موفق", "تنظیمات به حالت اولیه بازگشت.", "تأیید", AlertType.Success);
         }

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using KopolArt.Mobile.Helpers;
 using KopolArt.Mobile.Models;
 
 namespace KopolArt.Mobile.Services
@@ -19,15 +20,13 @@ namespace KopolArt.Mobile.Services
             {
                 if (_isInitialized) return;
 
-                if (File.Exists(HistoryFilePath))
+                var loaded = await AtomicJsonStore.ReadJsonWithBackupFallbackAsync(
+                    HistoryFilePath,
+                    AppJsonContext.Default.ListHistoryItem);
+                if (loaded != null)
                 {
-                    var json = await File.ReadAllTextAsync(HistoryFilePath);
-                    var loaded = JsonSerializer.Deserialize(json, AppJsonContext.Default.ListHistoryItem);
-                    if (loaded != null)
-                    {
-                        _items.Clear();
-                        _items.AddRange(loaded);
-                    }
+                    _items.Clear();
+                    _items.AddRange(loaded);
                 }
                 _isInitialized = true;
             }
@@ -210,7 +209,7 @@ namespace KopolArt.Mobile.Services
             try
             {
                 var json = JsonSerializer.Serialize(_items, AppJsonContext.Default.ListHistoryItem);
-                await File.WriteAllTextAsync(HistoryFilePath, json);
+                await AtomicJsonStore.WriteAtomicAsync(HistoryFilePath, json);
             }
             catch (Exception ex)
             {

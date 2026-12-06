@@ -79,6 +79,7 @@ namespace KopolArt.Mobile.Platforms.Android
 
             System.Diagnostics.Debug.WriteLine($"[BootReceiver] Received intent: {intent?.Action}");
             UpdateCheckScheduler.SchedulePeriodicCheck(context, UpdateCheckScheduler.DefaultIntervalHours);
+            Services.WallpaperRotationScheduler.SyncScheduleFromDisk(context);
         }
     }
 }

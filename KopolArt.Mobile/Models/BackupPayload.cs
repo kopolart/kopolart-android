@@ -9,5 +9,7 @@ namespace KopolArt.Mobile.Models
         public UsageBackupData? Usage { get; set; }
         public List<OfflinePageItem>? OfflinePages { get; set; }
         public List<string>? RecentSearches { get; set; }
+        public string? LastSelectedSearchCategory { get; set; }
+        public WallpaperPlaylistConfig? WallpaperPlaylist { get; set; }
     }
 }

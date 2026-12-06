@@ -1,0 +1,102 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:KopolArt.Mobile.ViewModels"
+             xmlns:controls="clr-namespace:KopolArt.Mobile.Controls"
+             xmlns:helpers="clr-namespace:KopolArt.Mobile.Helpers"
+             x:Class="KopolArt.Mobile.Views.QrScannerPage"
+             x:DataType="vm:QrScannerViewModel"
+             BackgroundColor="{AppThemeBinding Light={StaticResource BrandBackground}, Dark={StaticResource BrandBackgroundDark}}"
+             Shell.NavBarIsVisible="False"
+             FlowDirection="RightToLeft">
+
+    <Grid RowDefinitions="Auto,*,Auto" Padding="16,14,16,16" RowSpacing="12">
+        <!-- Top Bar -->
+        <Grid Grid.Row="0" ColumnDefinitions="Auto,*" VerticalOptions="Center">
+            <Border Style="{StaticResource TopBarBackButtonStyle}">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding BackCommand}" />
+                </Border.GestureRecognizers>
+                <Label Text="{x:Static helpers:KopolArtFaIcons.Back}"
+                       Style="{StaticResource TopBarBackIconStyle}" />
+            </Border>
+
+            <Label Grid.Column="1"
+                   Text="اسکن کد QR کپل‌آرت"
+                   Style="{StaticResource TopBarTitleStyle}" />
+        </Grid>
+
+        <!-- Camera Preview Area -->
+        <Border Grid.Row="1"
+                Style="{StaticResource LuxuryCardStyle}"
+                BackgroundColor="{StaticResource OffBlack}"
+                Padding="0">
+            <Grid>
+                <controls:QrCameraPreviewView x:Name="CameraPreview"
+                                              IsVisible="{Binding IsCameraPermissionGranted}"
+                                              IsScanning="{Binding IsCameraScanning}"
+                                              FrameCaptured="OnCameraFrameCaptured"
+                                              CameraError="OnCameraError" />
+
+                <!-- Target Viewfinder Frame -->
+                <Border IsVisible="{Binding IsCameraPermissionGranted}"
+                        WidthRequest="230"
+                        HeightRequest="230"
+                        HorizontalOptions="Center"
+                        VerticalOptions="Center"
+                        BackgroundColor="Transparent"
+                        Stroke="{AppThemeBinding Light={StaticResource BrandPrimaryLight}, Dark={StaticResource BrandAccent}}"
+                        StrokeThickness="2.5">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="22" />
+                    </Border.StrokeShape>
+                </Border>
+
+                <!-- Camera Permission Prompt Overlay -->
+                <VerticalStackLayout IsVisible="{Binding NeedsPermission}"
+                                     HorizontalOptions="Center"
+                                     VerticalOptions="Center"
+                                     Spacing="14"
+                                     Padding="24">
+                    <Label Text="{x:Static helpers:KopolArtFaIcons.Eye}"
+                           FontFamily="KopolArtFa"
+                           FontSize="{StaticResource FontSize38}"
+                           TextColor="{StaticResource BrandPrimaryLight}"
+                           HorizontalOptions="Center" />
+                    <Label Text="نیاز به دسترسی دوربین"
+                           Style="{StaticResource EmptyStateTitleLabelStyle}"
+                           TextColor="{StaticResource White}" />
+                    <Label Text="برای اسکن مستقیم کد QR روی صفحه ویندوز، مجوز دوربین را فعال کنید یا تصویر را از گالری برگزینید."
+                           Style="{StaticResource WallpaperHintLabelStyle}"
+                           TextColor="{StaticResource BrandPrimarySubtext}" />
+                    <Button Text="درخواست مجوز دوربین"
+                            Command="{Binding RequestPermissionCommand}"
+                            Style="{StaticResource LuxuryPrimaryButtonStyle}"
+                            HorizontalOptions="Center"
+                            Padding="20,0" />
+                </VerticalStackLayout>
+
+                <!-- Decoding Spinner Overlay -->
+                <Grid IsVisible="{Binding IsBusyDecoding}"
+                      BackgroundColor="{StaticResource PopupShadowDark}">
+                    <ActivityIndicator IsRunning="{Binding IsBusyDecoding}"
+                                       Color="{StaticResource BrandPrimaryLight}"
+                                       HorizontalOptions="Center"
+                                       VerticalOptions="Center" />
+                </Grid>
+            </Grid>
+        </Border>
+
+        <!-- Bottom Hint & Gallery Fallback -->
+        <Border Grid.Row="2" Style="{StaticResource LuxuryCardStyle}" Padding="16">
+            <VerticalStackLayout Spacing="10">
+                <Label Text="{Binding StatusText}"
+                       Style="{StaticResource WallpaperHintLabelStyle}" />
+
+                <Button Text="انتخاب تصویر QR از گالری"
+                        Command="{Binding PickQrImageCommand}"
+                        Style="{StaticResource LuxuryGhostButtonStyle}" />
+            </VerticalStackLayout>
+        </Border>
+    </Grid>
+</ContentPage>

@@ -13,6 +13,16 @@ namespace KopolArt.Mobile.Helpers
         private static string? _cachedFontsStyleTag;
         private static readonly object LockObj = new();
 
+        public static void PrewarmInBackground()
+        {
+            if (_cachedFontsStyleTag != null) return;
+            _ = Task.Run(() =>
+            {
+                try { _ = GetOfflineFontsStyleTag(); }
+                catch { /* best effort */ }
+            });
+        }
+
         public static string GetOfflineFontsStyleTag()
         {
             if (_cachedFontsStyleTag != null) return _cachedFontsStyleTag;
@@ -45,10 +55,12 @@ namespace KopolArt.Mobile.Helpers
 
                 string kopolartWoff2B64 = LoadFontAsBase64(Fonts.KopolArtFaWoff2);
                 string kopolartWoffB64 = LoadFontAsBase64(Fonts.KopolArtFaWoff);
+                bool kopolartIsTtf = false;
 
-                if (string.IsNullOrEmpty(kopolartWoff2B64))
+                if (string.IsNullOrEmpty(kopolartWoff2B64) && string.IsNullOrEmpty(kopolartWoffB64))
                 {
                     kopolartWoff2B64 = LoadFontAsBase64(Fonts.KopolArtFaFont);
+                    kopolartIsTtf = !string.IsNullOrEmpty(kopolartWoff2B64);
                 }
 
                 var sb = new StringBuilder();
@@ -82,7 +94,9 @@ namespace KopolArt.Mobile.Helpers
                 if (!string.IsNullOrEmpty(kopolartWoff2B64) || !string.IsNullOrEmpty(kopolartWoffB64))
                 {
                     string srcParts = !string.IsNullOrEmpty(kopolartWoff2B64)
-                        ? $"url('data:font/woff2;charset=utf-8;base64,{kopolartWoff2B64}') format('woff2')"
+                        ? (kopolartIsTtf
+                            ? $"url('data:font/ttf;charset=utf-8;base64,{kopolartWoff2B64}') format('truetype')"
+                            : $"url('data:font/woff2;charset=utf-8;base64,{kopolartWoff2B64}') format('woff2')")
                         : $"url('data:font/woff;charset=utf-8;base64,{kopolartWoffB64}') format('woff')";
 
                     sb.AppendLine($@"@font-face {{

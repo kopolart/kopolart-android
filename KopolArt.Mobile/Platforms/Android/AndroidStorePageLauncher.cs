@@ -1,46 +1,98 @@
 using Android.Content;
+using KopolArt.Mobile.Models;
 
 namespace KopolArt.Mobile.Platforms.Android
 {
     /// <summary>
-    /// Opens this app's page in the Cafe Bazaar client (deep link) or, when Bazaar is not
-    /// installed, on cafebazaar.ir in a browser.
-    ///
-    /// Store builds use this instead of an in-app APK install: Android 8.0 (API 26) and newer
-    /// refuse any app-initiated install unless the app declares
-    /// android.permission.REQUEST_INSTALL_PACKAGES, and Cafe Bazaar rejects that permission
-    /// for apps whose core function is not installing APKs.
+    /// Opens this app's page or review screen in the active distribution store client
+    /// (Cafe Bazaar or Myket) via deep link, falling back to the store web URL.
     /// </summary>
     internal static class AndroidStorePageLauncher
     {
-        private const string BazaarPackageName = "com.farsitel.bazaar";
-        private const string BazaarDeepLinkFormat = "bazaar://details?id={0}";
-        private const string BazaarWebUrlFormat = "https://cafebazaar.ir/app/{0}";
+        public static Intent BuildAppPageIntent(Context context, StoreProfile profile)
+        {
+            var packageName = context.PackageName ?? "ir.kopolart.app";
+            if (IsPackageInstalled(context, profile.StorePackageName))
+            {
+                var deepLink = new Intent(
+                    Intent.ActionView,
+                    global::Android.Net.Uri.Parse(string.Format(profile.DetailsDeepLinkFormat, packageName)));
+                deepLink.SetPackage(profile.StorePackageName);
+                deepLink.AddFlags(ActivityFlags.NewTask);
+                return deepLink;
+            }
 
-        /// <summary>
-        /// Tries the Bazaar deep link first, then the web page.
-        /// Returns false when neither could be opened.
-        /// </summary>
-        public static bool TryOpenAppPage()
+            var webPage = new Intent(
+                Intent.ActionView,
+                global::Android.Net.Uri.Parse(string.Format(profile.WebFallbackUrlFormat, packageName)));
+            webPage.AddFlags(ActivityFlags.NewTask);
+            return webPage;
+        }
+
+        public static bool TryOpenAppPage(StoreProfile profile)
         {
             var context = global::Android.App.Application.Context;
             var packageName = context.PackageName;
             if (string.IsNullOrWhiteSpace(packageName))
                 return false;
 
-            var deepLink = new Intent(Intent.ActionView,
-                global::Android.Net.Uri.Parse(string.Format(BazaarDeepLinkFormat, packageName)));
-            deepLink.SetPackage(BazaarPackageName);
+            var deepLink = new Intent(
+                Intent.ActionView,
+                global::Android.Net.Uri.Parse(string.Format(profile.DetailsDeepLinkFormat, packageName)));
+            deepLink.SetPackage(profile.StorePackageName);
             deepLink.AddFlags(ActivityFlags.NewTask);
 
             if (TryStart(context, deepLink))
                 return true;
 
-            var webPage = new Intent(Intent.ActionView,
-                global::Android.Net.Uri.Parse(string.Format(BazaarWebUrlFormat, packageName)));
+            var webPage = new Intent(
+                Intent.ActionView,
+                global::Android.Net.Uri.Parse(string.Format(profile.WebFallbackUrlFormat, packageName)));
             webPage.AddFlags(ActivityFlags.NewTask);
 
             return TryStart(context, webPage);
+        }
+
+        public static bool TryOpenRateAndReviewPage(StoreProfile profile)
+        {
+            var context = global::Android.App.Application.Context;
+            var packageName = context.PackageName;
+            if (string.IsNullOrWhiteSpace(packageName))
+                return false;
+
+            string action = profile.ReviewUsesEditAction ? Intent.ActionEdit : Intent.ActionView;
+            var reviewIntent = new Intent(
+                action,
+                global::Android.Net.Uri.Parse(string.Format(profile.ReviewDeepLinkFormat, packageName)));
+            reviewIntent.SetPackage(profile.StorePackageName);
+            reviewIntent.AddFlags(ActivityFlags.NewTask);
+
+            if (TryStart(context, reviewIntent))
+                return true;
+
+            var webPage = new Intent(
+                Intent.ActionView,
+                global::Android.Net.Uri.Parse(string.Format(profile.WebFallbackUrlFormat, packageName)));
+            webPage.AddFlags(ActivityFlags.NewTask);
+
+            return TryStart(context, webPage);
+        }
+
+        private static bool IsPackageInstalled(Context context, string targetPackage)
+        {
+            try
+            {
+                var pm = context.PackageManager;
+                if (pm == null) return false;
+#pragma warning disable CA1422
+                pm.GetPackageInfo(targetPackage, 0);
+#pragma warning restore CA1422
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         private static bool TryStart(Context context, Intent intent)
@@ -56,7 +108,6 @@ namespace KopolArt.Mobile.Platforms.Android
             }
             catch (Exception ex)
             {
-                // ActivityNotFoundException when neither Bazaar nor a browser handles the URI.
                 System.Diagnostics.Debug.WriteLine($"[AndroidStorePageLauncher] Could not open store page: {ex.Message}");
                 return false;
             }

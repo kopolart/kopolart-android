@@ -29,6 +29,20 @@ namespace KopolArt.Mobile.Platforms.Android
         }
 
         /// <summary>
+        /// Resolves the effective dark mode based on the user's explicit app theme setting
+        /// ("Dark", "Light", or "System" fallback).
+        /// </summary>
+        public static bool ResolveEffectiveDarkMode()
+        {
+            var mode = Preferences.Get(Constants.Keys.AppThemeMode, "System");
+            if (string.Equals(mode, "Dark", StringComparison.OrdinalIgnoreCase))
+                return true;
+            if (string.Equals(mode, "Light", StringComparison.OrdinalIgnoreCase))
+                return false;
+            return IsSystemInDarkMode();
+        }
+
+        /// <summary>
         /// Reads the darkmode-kopolart cookie to determine if dark mode is active.
         /// Supports "dark", "light", and "auto" (which checks system dark mode).
         /// </summary>

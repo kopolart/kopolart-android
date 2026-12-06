@@ -117,6 +117,9 @@ namespace KopolArt.Mobile.Platforms.Android
             // Initialize typeface cache directly from assets for rotation font preservation
             TypefaceCache.Initialize();
 
+            // Clean up any orphaned download temp buffers from previous crashed runs
+            _ = Task.Run(() => Services.AndroidDownloadStorageService.CleanupStaleTempFiles(this));
+
             // Initialize dynamic launcher shortcuts
             ShortcutHelper.InitializeShortcuts(this);
 
@@ -158,7 +161,7 @@ namespace KopolArt.Mobile.Platforms.Android
             base.OnConfigurationChanged(newConfig);
             try
             {
-                bool isDark = IsDarkModeFromCookie();
+                bool isDark = ResolveEffectiveDarkMode();
                 ApplyThemeColors(isDark);
                 PostConfigurationFontRefresh();
             }
@@ -172,10 +175,11 @@ namespace KopolArt.Mobile.Platforms.Android
         {
             RunOnUiThread(RefreshCurrentPageFonts);
 
-            _ = Task.Delay(80).ContinueWith(_ =>
+            _ = Task.Run(async () =>
             {
-                RunOnUiThread(RefreshCurrentPageFonts);
-            }, TaskScheduler.FromCurrentSynchronizationContext());
+                await Task.Delay(80).ConfigureAwait(false);
+                MainThread.BeginInvokeOnMainThread(RefreshCurrentPageFonts);
+            });
         }
 
         private static void RefreshCurrentPageFonts()

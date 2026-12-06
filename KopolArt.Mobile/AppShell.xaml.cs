@@ -21,6 +21,9 @@ namespace KopolArt.Mobile
             Routing.RegisterRoute(nameof(UpdatesHistoryPage), typeof(UpdatesHistoryPage));
             Routing.RegisterRoute(nameof(OfflinePagesPage), typeof(OfflinePagesPage));
             Routing.RegisterRoute(nameof(WallpaperPreviewPage), typeof(WallpaperPreviewPage));
+            Routing.RegisterRoute(nameof(WallpaperPlaylistPage), typeof(WallpaperPlaylistPage));
+            Routing.RegisterRoute(nameof(QrSharePage), typeof(QrSharePage));
+            Routing.RegisterRoute(nameof(QrScannerPage), typeof(QrScannerPage));
         }
     }
 }

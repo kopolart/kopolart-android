@@ -9,6 +9,12 @@ namespace KopolArt.Mobile.Platforms.Android
     {
         // Direct-download build (kopolart.ir): the app owns its updates and installs them.
         public bool IsStoreManagedUpdate => false;
+        public bool SupportsStoreRating => false;
+        public string StoreDisplayName => string.Empty;
+        public string UpdateButtonText => "به‌روزرسانی";
+        public string RateButtonText => string.Empty;
+        public string StoreUnavailableTitle => string.Empty;
+        public string StoreUnavailableMessage => string.Empty;
 
         public bool CanInstallDirectly()
         {
@@ -103,7 +109,9 @@ namespace KopolArt.Mobile.Platforms.Android
             }
         }
 
-        public bool OpenStorePage() => AndroidStorePageLauncher.TryOpenAppPage();
+        public bool OpenStorePage() => false;
+
+        public bool OpenRateAndReviewPage() => false;
 
         private static void OpenUnknownSourcesSettings(Context context)
         {

@@ -89,8 +89,7 @@ namespace KopolArt.Mobile.Views
             ButtonsSection.IsVisible = true;
             DownloadProgressBar.Progress = 0;
 
-            // Store builds cannot install APKs, so the action reads as a store hand-off.
-            UpdateButton.Text = updateService.IsStoreManagedUpdate ? "به‌روزرسانی از بازار" : "به‌روزرسانی";
+            UpdateButton.Text = updateService.UpdateButtonText;
 
             IsVisible = true;
             Opacity = 0;
@@ -157,8 +156,8 @@ namespace KopolArt.Mobile.Views
                 if (!storeOpened)
                 {
                     await GetAlertService().ShowAlertAsync(
-                        "بازار در دسترس نیست",
-                        "برای دریافت نسخه جدید، کپل‌آرت را از بازار به‌روزرسانی کنید.",
+                        _updateService.StoreUnavailableTitle,
+                        _updateService.StoreUnavailableMessage,
                         "متوجه شدم",
                         AlertType.Warning);
                 }
@@ -194,6 +193,19 @@ namespace KopolArt.Mobile.Views
                     _updateInfo.Url,
                     (progress, bytesRead, totalBytes) => MainThread.BeginInvokeOnMainThread(() => UpdateProgress(progress, bytesRead, totalBytes)),
                     _downloadCts.Token);
+
+                if (!await _updateService.VerifyFileSha256Async(apkPath, _updateInfo.Sha256))
+                {
+                    try { if (File.Exists(apkPath)) File.Delete(apkPath); } catch { }
+                    CancelDownload();
+                    Hide();
+                    await GetAlertService().ShowAlertAsync(
+                        "خطای امنیتی",
+                        "فایل به‌روزرسانی با امضای دیجیتال سرور مطابقت ندارد و برای امنیت شما حذف شد.",
+                        "متوجه شدم",
+                        AlertType.Error);
+                    return;
+                }
 
                 CancelDownload();
                 Hide();

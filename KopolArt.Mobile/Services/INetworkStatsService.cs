@@ -9,5 +9,6 @@ namespace KopolArt.Mobile.Services
 
         void RecordTrafficDelta();
         void ResetAllNetworkStats();
+        void RestoreCumulativeBytes(long bytes, bool overwrite);
     }
 }

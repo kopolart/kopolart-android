@@ -8,6 +8,12 @@ namespace KopolArt.Mobile.Services
         /// instead of downloading and launching the package installer.
         /// </summary>
         bool IsStoreManagedUpdate { get; }
+        bool SupportsStoreRating { get; }
+        string StoreDisplayName { get; }
+        string UpdateButtonText { get; }
+        string RateButtonText { get; }
+        string StoreUnavailableTitle { get; }
+        string StoreUnavailableMessage { get; }
 
         bool CanInstallDirectly();
         void RequestInstallPermission();
@@ -18,5 +24,10 @@ namespace KopolArt.Mobile.Services
         /// Returns false when neither the store client nor a browser could be launched.
         /// </summary>
         bool OpenStorePage();
+
+        /// <summary>
+        /// Opens this app's rating/review page in the store.
+        /// </summary>
+        bool OpenRateAndReviewPage();
     }
 }

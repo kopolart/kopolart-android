@@ -1,6 +1,5 @@
-﻿#define DEBUG
- using System.Diagnostics;
- using System.Net;
+﻿using System.Diagnostics;
+using System.Net;
  using System.Net.Http.Headers;
 using System.Text;
 using Android.Content;
@@ -30,8 +29,7 @@ public class AndroidDownloadService : IDownloadService
 
 	private static readonly HttpClient SharedHttpClient = new HttpClient(new HttpClientHandler
 	{
-		AllowAutoRedirect = true,
-		MaxAutomaticRedirections = 10
+		AllowAutoRedirect = false
 	})
 	{
 		Timeout = TimeSpan.FromMinutes(10L)
@@ -75,27 +73,13 @@ public class AndroidDownloadService : IDownloadService
 			string initialFileName = ((!string.IsNullOrWhiteSpace(fileName)) ? DownloadFileNameResolver.SanitizeFileName(fileName) : DownloadFileNameResolver.ResolveFileName(url, null, mimeType));
 			try
 			{
-				HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, url);
-				try
-				{
-					CookieManager? cookieManager = CookieManager.Instance;
-					string? cookies = ((cookieManager != null) ? cookieManager.GetCookie(url) : null);
-					if (!string.IsNullOrWhiteSpace(cookies))
-					{
-						request.Headers.TryAddWithoutValidation("Cookie", cookies);
-					}
-				}
-				catch
-				{
-				}
 				string ua = ((!string.IsNullOrWhiteSpace(userAgent)) ? userAgent : ("Mozilla/5.0 (Linux; Android 10; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36 " + Constants.Network.AppUserAgent));
-				request.Headers.TryAddWithoutValidation("User-Agent", ua);
 				_notificationService.ShowProgressNotification(notifId, initialFileName, -1);
-				using HttpResponseMessage response = await SharedHttpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead);
+				using HttpResponseMessage response = await SendWithSafeRedirectsAsync(url, ua, CancellationToken.None);
 				response.EnsureSuccessStatusCode();
 				string finalMime = ((!string.IsNullOrWhiteSpace(mimeType)) ? mimeType : (response.Content.Headers.ContentType?.MediaType ?? "application/octet-stream"));
 				string finalFileName = initialFileName;
-				ContentDispositionHeaderValue cd = response.Content.Headers.ContentDisposition;
+				ContentDispositionHeaderValue? cd = response.Content.Headers.ContentDisposition;
 				if (!string.IsNullOrWhiteSpace(cd?.FileNameStar))
 				{
 					finalFileName = DownloadFileNameResolver.SanitizeFileName(cd.FileNameStar.Trim('"'));
@@ -109,7 +93,7 @@ public class AndroidDownloadService : IDownloadService
 					finalFileName = DownloadFileNameResolver.ResolveFileName(url, response.Content.Headers.ContentDisposition?.ToString(), finalMime);
 				}
 				long total = response.Content.Headers.ContentLength.GetValueOrDefault();
-				ActiveDownloadSession session = new ActiveDownloadSession(notifId, finalFileName, (int pct, bool isPaused) =>
+				using ActiveDownloadSession session = new ActiveDownloadSession(notifId, finalFileName, (int pct, bool isPaused) =>
 				{
 					_notificationService.ShowProgressNotification(notifId, finalFileName, pct, isPaused);
 				});
@@ -119,7 +103,7 @@ public class AndroidDownloadService : IDownloadService
 					bool result;
 					await using (Stream stream = await response.Content.ReadAsStreamAsync(session.CancellationToken))
 					{
-						string savedPathOrUri = await _storageService.SaveFileAsync(stream, finalFileName, finalMime, total, (int pct) =>
+						var (savedPathOrUri, bytesWritten) = await _storageService.SaveFileAsync(stream, finalFileName, finalMime, total, (int pct) =>
 						{
 							session.CurrentProgress = pct;
 							if (!session.IsPaused)
@@ -128,18 +112,19 @@ public class AndroidDownloadService : IDownloadService
 							}
 							return Task.CompletedTask;
 						}, allowApk: true, session, session.CancellationToken);
+						long recordedSize = bytesWritten > 0 ? bytesWritten : total;
 						if (!string.IsNullOrWhiteSpace(savedPathOrUri))
 						{
 							_notificationService.ShowCompleteNotification(notifId, finalFileName, savedPathOrUri, finalMime);
 							ShowToast("دانلود با موفقیت انجام شد: " + finalFileName);
-							await _downloadHistoryService.AddDownloadAsync(finalFileName, url, finalMime, total, savedPathOrUri);
+							await _downloadHistoryService.AddDownloadAsync(finalFileName, url, finalMime, recordedSize, savedPathOrUri);
 							result = true;
 						}
 						else
 						{
 							_notificationService.CancelNotification(notifId);
 							ShowToast("دانلود ناموفق: خطا در ذخیره فایل.");
-							await _downloadHistoryService.AddDownloadAsync(finalFileName, url, finalMime, total, string.Empty, "Failed");
+							await _downloadHistoryService.AddDownloadAsync(finalFileName, url, finalMime, recordedSize, string.Empty, "Failed");
 							result = false;
 						}
 					}
@@ -251,7 +236,7 @@ public class AndroidDownloadService : IDownloadService
 			int notifId = Interlocked.Increment(ref _notificationId);
 			_notificationService.ShowProgressNotification(notifId, finalFileName, -1);
 			using MemoryStream stream = new MemoryStream(bytes);
-			string savedPathOrUri = await _storageService.SaveFileAsync(stream, finalFileName, finalMime, bytes.Length, null, allowApk: false);
+			var (savedPathOrUri, _) = await _storageService.SaveFileAsync(stream, finalFileName, finalMime, bytes.Length, null, allowApk: false);
 			if (!string.IsNullOrWhiteSpace(savedPathOrUri))
 			{
 				_notificationService.ShowCompleteNotification(notifId, finalFileName, savedPathOrUri, finalMime);
@@ -270,6 +255,56 @@ public class AndroidDownloadService : IDownloadService
 			ShowToast("خطا در ذخیره داده.");
 			return false;
 		}
+	}
+
+	private static async Task<HttpResponseMessage> SendWithSafeRedirectsAsync(string initialUrl, string userAgent, CancellationToken ct)
+	{
+		const int maxRedirects = 10;
+		var currentUri = new Uri(initialUrl, UriKind.Absolute);
+
+		for (int hop = 0; hop <= maxRedirects; hop++)
+		{
+			using var request = new HttpRequestMessage(HttpMethod.Get, currentUri);
+			request.Headers.TryAddWithoutValidation("User-Agent", userAgent);
+
+			// Only attach WebView session cookies on KopolArt domains so cross-host redirects never leak cookies.
+			if (NavigationHelper.IsKopolArtDomain(currentUri))
+			{
+				try
+				{
+					string? cookies = CookieManager.Instance?.GetCookie(currentUri.AbsoluteUri);
+					if (!string.IsNullOrWhiteSpace(cookies))
+					{
+						request.Headers.TryAddWithoutValidation("Cookie", cookies);
+					}
+				}
+				catch
+				{
+				}
+			}
+
+			var response = await SharedHttpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+			int status = (int)response.StatusCode;
+			if (status >= 300 && status < 400 && response.Headers.Location != null)
+			{
+				var nextUri = response.Headers.Location.IsAbsoluteUri
+					? response.Headers.Location
+					: new Uri(currentUri, response.Headers.Location);
+				response.Dispose();
+
+				if (nextUri.Scheme != Uri.UriSchemeHttp && nextUri.Scheme != Uri.UriSchemeHttps)
+				{
+					throw new InvalidOperationException($"Unsupported redirect scheme: {nextUri.Scheme}");
+				}
+
+				currentUri = nextUri;
+				continue;
+			}
+
+			return response;
+		}
+
+		throw new HttpRequestException($"Too many redirects ({maxRedirects}).");
 	}
 
 	private void ShowToast(string message)

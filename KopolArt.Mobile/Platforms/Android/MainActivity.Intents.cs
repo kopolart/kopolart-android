@@ -67,6 +67,10 @@ namespace KopolArt.Mobile.Platforms.Android
         {
             if (intent != null && intent.GetBooleanExtra("from_update_notification", false))
             {
+#if STORE_BUILD
+                AndroidStorePageLauncher.TryOpenAppPage(Models.StoreProfile.Current!);
+                return;
+#else
                 const string updateUrl = "https://kopolart.ir/download-app/android";
                 var handler = DeepLinkReceived;
                 if (handler != null)
@@ -77,6 +81,7 @@ namespace KopolArt.Mobile.Platforms.Android
                 {
                     PendingDeepLinkUrl = updateUrl;
                 }
+#endif
             }
             else if (intent != null && intent.GetBooleanExtra("from_new_post_notification", false))
             {

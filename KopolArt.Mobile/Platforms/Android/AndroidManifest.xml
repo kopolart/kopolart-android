@@ -37,6 +37,11 @@
 	<!-- WakeLock for reliable background update downloads -->
 	<uses-permission android:name="android.permission.WAKE_LOCK" />
 
+	<!-- Camera permission & optional camera hardware for in-app QR code scanning -->
+	<uses-permission android:name="android.permission.CAMERA" />
+	<uses-feature android:name="android.hardware.camera" android:required="false" />
+	<uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+
 	<!-- Queries for intent package visibility (Android 11+) -->
 	<queries>
 		<!-- Bazaar client: used to hand update installs over to the store -->
@@ -52,7 +57,7 @@
 	</queries>
 
 	<application
-		android:allowBackup="true"
+		android:allowBackup="false"
 		android:icon="@mipmap/icon"
 		android:supportsRtl="true"
 		android:usesCleartextTraffic="false"

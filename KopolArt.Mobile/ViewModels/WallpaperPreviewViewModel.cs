@@ -22,6 +22,8 @@ namespace KopolArt.Mobile.ViewModels
 
         private readonly IWallpaperService _wallpaperService;
         private readonly ICustomAlertService _customAlertService;
+        private readonly IWallpaperPlaylistService? _wallpaperPlaylistService;
+        private bool _isInPlaylist;
 
         private DownloadDisplayItem? _item;
         private WallpaperPreview? _preview;
@@ -134,12 +136,19 @@ namespace KopolArt.Mobile.ViewModels
 
         public ICommand SelectTargetCommand { get; }
         public ICommand ApplyCommand { get; }
+        public ICommand TogglePlaylistCommand { get; }
         public ICommand CloseCommand { get; }
 
-        public WallpaperPreviewViewModel(IWallpaperService wallpaperService, ICustomAlertService customAlertService)
+        public string PlaylistButtonText => _isInPlaylist ? "حذف از پلی‌لیست" : "افزودن به پلی‌لیست";
+
+        public WallpaperPreviewViewModel(
+            IWallpaperService wallpaperService,
+            ICustomAlertService customAlertService,
+            IWallpaperPlaylistService? wallpaperPlaylistService = null)
         {
             _wallpaperService = wallpaperService;
             _customAlertService = customAlertService;
+            _wallpaperPlaylistService = wallpaperPlaylistService;
 
             TargetOptions.Add(new WallpaperTargetOption { Target = WallpaperTarget.HomeScreen, Title = "صفحه اصلی" });
             TargetOptions.Add(new WallpaperTargetOption { Target = WallpaperTarget.LockScreen, Title = "صفحه قفل" });
@@ -147,7 +156,26 @@ namespace KopolArt.Mobile.ViewModels
 
             SelectTargetCommand = new Command<WallpaperTargetOption>(SelectTarget);
             ApplyCommand = new Command(async () => await ApplyAsync());
+            TogglePlaylistCommand = new Command(async () => await TogglePlaylistAsync());
             CloseCommand = new Command(async () => await CloseAsync());
+        }
+
+        private async Task TogglePlaylistAsync()
+        {
+            if (_item == null || _wallpaperPlaylistService == null || string.IsNullOrWhiteSpace(_item.LocalFilePath))
+                return;
+
+            if (_isInPlaylist)
+            {
+                await _wallpaperPlaylistService.RemoveEntryAsync(_item.LocalFilePath);
+                _isInPlaylist = false;
+            }
+            else
+            {
+                await _wallpaperPlaylistService.AddEntryAsync(_item.FileName, _item.LocalFilePath);
+                _isInPlaylist = true;
+            }
+            OnPropertyChanged(nameof(PlaylistButtonText));
         }
 
         public async Task InitializeAsync(DownloadDisplayItem item)
@@ -157,6 +185,11 @@ namespace KopolArt.Mobile.ViewModels
 
             _item = item;
             FileSummary = item.FileName;
+            if (_wallpaperPlaylistService != null && !string.IsNullOrWhiteSpace(item.LocalFilePath))
+            {
+                _isInPlaylist = await _wallpaperPlaylistService.ContainsPathAsync(item.LocalFilePath);
+                OnPropertyChanged(nameof(PlaylistButtonText));
+            }
             HasError = false;
             IsLoading = true;
             OnPropertyChanged(nameof(IsReady));

@@ -1,3 +1,4 @@
+using KopolArt.Mobile.Models;
 using KopolArt.Mobile.Platforms.Android.Services;
 using KopolArt.Mobile.Services;
 
@@ -7,10 +8,10 @@ namespace KopolArt.Mobile.Platforms.Android.Extensions
     {
         public static IServiceCollection AddPlatformServices(this IServiceCollection services)
         {
-            // Cafe Bazaar build: android.permission.REQUEST_INSTALL_PACKAGES is absent, so the
-            // app hands updates to the Bazaar client instead of installing APKs itself.
 #if BAZAAR_BUILD
-            services.AddSingleton<IAppInstaller, AndroidBazaarAppInstaller>();
+            services.AddSingleton<IAppInstaller>(_ => new AndroidStoreAppInstaller(StoreProfile.Bazaar));
+#elif MYKET_BUILD
+            services.AddSingleton<IAppInstaller>(_ => new AndroidStoreAppInstaller(StoreProfile.Myket));
 #else
             services.AddSingleton<IAppInstaller, AndroidAppInstaller>();
 #endif

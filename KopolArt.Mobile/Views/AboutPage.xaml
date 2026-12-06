@@ -160,6 +160,29 @@
                             </VerticalStackLayout>
                         </Grid>
 
+                        <BoxView Style="{StaticResource CardDividerBoxViewStyle}"
+                                 IsVisible="{Binding SupportsStoreRating}" />
+
+                        <!-- Store Rating Row (Bazaar & Myket only; hidden in Direct builds) -->
+                        <Grid ColumnDefinitions="Auto,*,Auto"
+                              VerticalOptions="Center"
+                              IsVisible="{Binding SupportsStoreRating}">
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding RateAppCommand}" />
+                            </Grid.GestureRecognizers>
+                            <Border Style="{StaticResource CardRowIconBorderStyle}">
+                                <Label Text="{x:Static helpers:KopolArtFaIcons.Star}"
+                                       Style="{StaticResource CardRowIconLabelStyle}" />
+                            </Border>
+
+                            <VerticalStackLayout Grid.Column="1" Spacing="2" Margin="12,0,10,0" VerticalOptions="Center">
+                                <Label Text="{Binding RateButtonText}"
+                                       Style="{StaticResource CardRowTitleLabelStyle}" />
+                                <Label Text="{Binding RateCardSubtitle}"
+                                       Style="{StaticResource CardRowSubtitleLabelStyle}" />
+                            </VerticalStackLayout>
+                        </Grid>
+
                         <BoxView Style="{StaticResource CardDividerBoxViewStyle}" />
 
                         <!-- Donation / Support Row -->

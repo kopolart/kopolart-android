@@ -144,6 +144,20 @@ namespace KopolArt.Mobile.Platforms.Android
                 builder.SetStyle(bigStyle);
             }
 
+#if STORE_BUILD
+            var storeProfile = Models.StoreProfile.Current!;
+            var storeIntent = AndroidStorePageLauncher.BuildAppPageIntent(this, storeProfile);
+            var downloadPendingIntent = PendingIntent.GetActivity(
+                this,
+                1,
+                storeIntent,
+                PendingIntentFlags.UpdateCurrent | PendingIntentFlags.Immutable);
+
+            if (downloadPendingIntent != null)
+            {
+                builder.AddAction(Resource.Drawable.ic_stat_download, storeProfile.UpdateButtonText, downloadPendingIntent);
+            }
+#else
             // Direct action button to open download URL in external browser
             string downloadUrl = !string.IsNullOrWhiteSpace(updateInfo.Url) ? updateInfo.Url : "https://kopolart.ir/download-app/android";
             var browserIntent = new Intent(Intent.ActionView, global::Android.Net.Uri.Parse(downloadUrl));
@@ -158,6 +172,7 @@ namespace KopolArt.Mobile.Platforms.Android
             {
                 builder.AddAction(Resource.Drawable.ic_stat_download, "دانلود نسخه جدید", downloadPendingIntent);
             }
+#endif
 
             var notification = builder.Build();
 #pragma warning restore CS8602

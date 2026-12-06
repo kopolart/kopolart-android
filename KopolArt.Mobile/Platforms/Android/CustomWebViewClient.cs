@@ -579,12 +579,16 @@ namespace KopolArt.Mobile.Platforms.Android
                     string? assetName = null;
                     string? mimeType = null;
 
+#if KOPOLAR_FONT_ABAR
                     if (path.EndsWith("/abar-var.woff2") || path == "abar-var.woff2")
                     {
                         assetName = Constants.Fonts.AbarVarWoff2;
                         mimeType = "font/woff2";
                     }
                     else if (path.EndsWith("/kopolart-fa.woff2") || path == "kopolart-fa.woff2")
+#else
+                    if (path.EndsWith("/kopolart-fa.woff2") || path == "kopolart-fa.woff2")
+#endif
                     {
                         assetName = Constants.Fonts.KopolArtFaWoff2;
                         mimeType = "font/woff2";
@@ -606,6 +610,7 @@ namespace KopolArt.Mobile.Platforms.Android
                         assetName = Constants.Fonts.KopolArtFaWebWoff;
                         mimeType = "font/woff";
                     }
+#if KOPOLAR_FONT_ABAR
                     else if (path.EndsWith("/abar-static.woff") || path == "abar-static.woff")
                     {
                         assetName = Constants.Fonts.AbarStaticWoff;
@@ -616,6 +621,7 @@ namespace KopolArt.Mobile.Platforms.Android
                         assetName = Constants.Fonts.AbarStaticBoldWoff;
                         mimeType = "font/woff";
                     }
+#endif
                     else if (path.EndsWith("/kopolart-fa.css") || path == "kopolart-fa.css")
                     {
                         assetName = Constants.Fonts.KopolArtFaCss;

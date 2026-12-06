@@ -11,6 +11,6 @@ namespace KopolArt.Mobile.Services
         Task<bool> DeleteOfflinePageAsync(string id);
         Task<int> GetOfflinePagesCountAsync();
         Task ClearAllOfflinePagesAsync();
-        Task<bool> ImportOfflinePagesAsync(List<OfflinePageItem> pages);
+        Task<bool> ImportOfflinePagesAsync(List<OfflinePageItem> pages, bool overwrite = false);
     }
 }

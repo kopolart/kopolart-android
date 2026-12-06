@@ -42,24 +42,21 @@
 	</PropertyGroup>
 
 	<!-- ── Distribution channel ─────────────────────────────────────────────────
-	     Bazaar builds must NOT declare android.permission.REQUEST_INSTALL_PACKAGES.
-	     Cafe Bazaar rejects that permission unless installing APKs is the app's core
-	     function, and Android 8.0+ (API 26) requires it for any app-initiated install.
-	     A Bazaar build therefore hands updates to the Bazaar client instead of
-	     installing them itself (see AndroidBazaarAppInstaller).
-
-	       dotnet publish -c Release -f net11.0-android37.0 -p:Distribution=Bazaar   → store
-	       dotnet publish -c Release -f net11.0-android37.0                          → direct
-
-	     The permission is declared in AndroidManifest.Direct.xml and merged only for
-	     non-Bazaar builds, so a store APK can never carry it by accident. -->
-	<PropertyGroup Condition="'$(Distribution)' == 'Bazaar'">
-		<DefineConstants>$(DefineConstants);BAZAAR_BUILD</DefineConstants>
+	     Store builds (Bazaar / Myket) must NOT declare REQUEST_INSTALL_PACKAGES.
+	     Supported values: Direct (default), Bazaar, Myket. -->
+	<PropertyGroup>
+		<Distribution Condition="'$(Distribution)' == ''">Direct</Distribution>
 	</PropertyGroup>
-
-	<!-- Direct builds use the full manifest that declares REQUEST_INSTALL_PACKAGES;
-	     Bazaar builds keep the shared manifest without it. -->
-	<PropertyGroup Condition="'$(Distribution)' != 'Bazaar'">
+	<PropertyGroup Condition="'$(Distribution)' == 'Bazaar'">
+		<DefineConstants>$(DefineConstants);STORE_BUILD;BAZAAR_BUILD</DefineConstants>
+		<AndroidManifest>Platforms\Android\AndroidManifest.Bazaar.xml</AndroidManifest>
+	</PropertyGroup>
+	<PropertyGroup Condition="'$(Distribution)' == 'Myket'">
+		<DefineConstants>$(DefineConstants);STORE_BUILD;MYKET_BUILD</DefineConstants>
+		<AndroidManifest>Platforms\Android\AndroidManifest.Myket.xml</AndroidManifest>
+	</PropertyGroup>
+	<PropertyGroup Condition="'$(Distribution)' == 'Direct'">
+		<DefineConstants>$(DefineConstants);DIRECT_BUILD</DefineConstants>
 		<AndroidManifest>Platforms\Android\AndroidManifest.Direct.xml</AndroidManifest>
 	</PropertyGroup>
 
@@ -124,6 +121,8 @@
 		<TrimmerRootAssembly Include="Microsoft.Maui.Controls" />
 		<TrimmerRootAssembly Include="Microsoft.Maui.Graphics" />
 		<TrimmerRootAssembly Include="Microsoft.Maui.Essentials" />
+		<TrimmerRootAssembly Include="zxing" />
+		<TrimmerRootAssembly Include="QRCoder" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -147,7 +146,14 @@
 	<ItemGroup>
 		<PackageReference Include="Microsoft.Maui.Controls" Version="11.0.10" />
 		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.12" Condition="'$(Configuration)' == 'Debug'" />
+		<PackageReference Include="QRCoder" Version="1.9.0" />
+		<PackageReference Include="ZXing.Net" Version="0.16.11" />
 	</ItemGroup>
+
+	<Target Name="ValidateDistributionChannel" BeforeTargets="BeforeBuild;_GenerateAndroidAssetsDir">
+		<Error Condition="'$(Distribution)' != 'Direct' and '$(Distribution)' != 'Bazaar' and '$(Distribution)' != 'Myket'" Text="[Distribution] Invalid value '$(Distribution)'. Supported values: Direct, Bazaar, Myket." />
+		<Message Importance="high" Text="[Distribution] Channel: $(Distribution)" />
+	</Target>
 
 	<!-- A publish must never ship a different family than the one compiled into the app.
 	     Visual Studio caches the project evaluation: when the (gitignored) Abar files appear

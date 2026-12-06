@@ -4,7 +4,7 @@ namespace KopolArt.Mobile.Models
     /// Tracks a single in-flight download so the notification actions can pause,
     /// resume or cancel it without restarting the transfer.
     /// </summary>
-    public class ActiveDownloadSession
+    public class ActiveDownloadSession : IDisposable
     {
         private readonly object _stateLock = new();
         private readonly CancellationTokenSource _cancellation = new();
@@ -12,6 +12,7 @@ namespace KopolArt.Mobile.Models
         private readonly Action<int, bool> _onStateChanged;
 
         private bool _isPaused;
+        private bool _disposed;
 
         public int Id { get; }
         public string FileName { get; }
@@ -95,6 +96,15 @@ namespace KopolArt.Mobile.Models
             {
                 // Nobody is blocked right now; the copy loop re-checks the pause flag each chunk.
             }
+        }
+
+        public void Dispose()
+        {
+            if (_disposed) return;
+            _disposed = true;
+            _cancellation.Dispose();
+            _resumeSignal.Dispose();
+            GC.SuppressFinalize(this);
         }
     }
 }

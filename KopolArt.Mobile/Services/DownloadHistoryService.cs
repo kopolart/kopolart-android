@@ -20,15 +20,13 @@ namespace KopolArt.Mobile.Services
             {
                 if (_isInitialized) return;
 
-                if (File.Exists(DownloadsFilePath))
+                var loaded = await AtomicJsonStore.ReadJsonWithBackupFallbackAsync(
+                    DownloadsFilePath,
+                    AppJsonContext.Default.ListDownloadItem);
+                if (loaded != null)
                 {
-                    var json = await File.ReadAllTextAsync(DownloadsFilePath);
-                    var loaded = JsonSerializer.Deserialize(json, AppJsonContext.Default.ListDownloadItem);
-                    if (loaded != null)
-                    {
-                        _items.Clear();
-                        _items.AddRange(loaded);
-                    }
+                    _items.Clear();
+                    _items.AddRange(loaded);
                 }
                 _isInitialized = true;
             }
@@ -278,7 +276,7 @@ namespace KopolArt.Mobile.Services
             try
             {
                 var json = JsonSerializer.Serialize(_items, AppJsonContext.Default.ListDownloadItem);
-                await File.WriteAllTextAsync(DownloadsFilePath, json);
+                await AtomicJsonStore.WriteAtomicAsync(DownloadsFilePath, json);
             }
             catch (Exception ex)
             {

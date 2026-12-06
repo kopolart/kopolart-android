@@ -18,35 +18,6 @@ namespace KopolArt.Mobile.Platforms.Android.Widgets
         public override void OnReceive(Context? context, Intent? intent)
         {
             base.OnReceive(context, intent);
-
-            if (context == null || intent == null) return;
-
-            var action = intent.Action;
-            if (action == AppWidgetManager.ActionAppwidgetUpdate ||
-                action == AppWidgetManager.ActionAppwidgetOptionsChanged ||
-                action == AppWidgetManager.ActionAppwidgetEnabled)
-            {
-                try
-                {
-                    var appWidgetManager = AppWidgetManager.GetInstance(context);
-                    if (appWidgetManager != null)
-                    {
-                        var component = new ComponentName(context, Java.Lang.Class.FromType(typeof(KopolArtWidgetProvider)));
-                        var widgetIds = appWidgetManager.GetAppWidgetIds(component);
-                        if (widgetIds != null && widgetIds.Length > 0)
-                        {
-                            foreach (var id in widgetIds)
-                            {
-                                UpdateAppWidget(context, appWidgetManager, id);
-                            }
-                        }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    System.Diagnostics.Debug.WriteLine($"[KopolArtWidgetProvider] OnReceive error: {ex.Message}");
-                }
-            }
         }
 
         public override void OnUpdate(Context? context, AppWidgetManager? appWidgetManager, int[]? appWidgetIds)

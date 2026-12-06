@@ -64,6 +64,17 @@ namespace KopolArt.Mobile.Services
             }
         }
 
+        public void RestoreCumulativeBytes(long bytes, bool overwrite)
+        {
+            long sanitized = Math.Max(0, bytes);
+            lock (_lock)
+            {
+                _cumulativeBytes = overwrite ? sanitized : Math.Max(_cumulativeBytes, sanitized);
+                Preferences.Set(PrefKeyCumulativeBytes, _cumulativeBytes);
+                _initialSessionBytes = _cumulativeBytes;
+            }
+        }
+
         private void SampleInitialValues()
         {
 #if ANDROID

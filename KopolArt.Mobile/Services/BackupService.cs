@@ -1,26 +1,46 @@
-﻿#define DEBUG
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Text.Json;
 using KopolArt.Mobile.Helpers;
 using KopolArt.Mobile.Models;
 
 namespace KopolArt.Mobile.Services;
 
-public class BackupService(ISettingsService settingsService, IBookmarkService bookmarkService, IHistoryService historyService, IDownloadHistoryService downloadHistoryService, IUsageTrackerService usageTrackerService, IUsageMilestoneService usageMilestoneService, ICustomAlertService customAlertService, IOfflinePageService? offlinePageService = null, ISearchHistoryService? searchHistoryService = null) : IBackupService
+public class BackupService(
+	ISettingsService settingsService,
+	IBookmarkService bookmarkService,
+	IHistoryService historyService,
+	IDownloadHistoryService downloadHistoryService,
+	IUsageTrackerService usageTrackerService,
+	IUsageMilestoneService usageMilestoneService,
+	ICustomAlertService customAlertService,
+	IOfflinePageService? offlinePageService = null,
+	ISearchHistoryService? searchHistoryService = null,
+	INetworkStatsService? networkStatsService = null,
+	IHomeScreenService? homeScreenService = null,
+	IWallpaperPlaylistService? wallpaperPlaylistService = null) : IBackupService
 {
+	private const long MaxBackupFileSizeBytes = 50L * 1024 * 1024;
+
 	public async Task<bool> ExportBackupAsync()
 	{
 		try
 		{
+			CleanupOldBackupCacheFiles();
+
 			AppSettings settings = settingsService.Settings;
 			List<BookmarkItem> bookmarks = await bookmarkService.GetBookmarksAsync();
 			List<HistoryItem> history = await historyService.GetHistoryAsync();
 			List<DownloadItem> downloads = await downloadHistoryService.GetDownloadsAsync();
 			List<UsageRecord> sessions = await usageTrackerService.GetUsageSessionsAsync();
 			long totalUsageSeconds = Preferences.Get("AppTotalUsageSeconds", 0L);
-			List<OfflinePageItem> list = ((offlinePageService == null) ? null : (await offlinePageService.GetOfflinePagesAsync()));
-			List<OfflinePageItem> offlinePages = list;
+			List<OfflinePageItem>? offlinePages = offlinePageService == null
+				? null
+				: await offlinePageService.GetOfflinePagesAsync();
 			List<string>? recentSearches = searchHistoryService != null ? await searchHistoryService.GetRecentSearchesAsync() : null;
+			string? lastSearchCategory = Preferences.Default.Get(Constants.Keys.LastSelectedSearchCategory, string.Empty);
+			WallpaperPlaylistConfig? wallpaperPlaylist = wallpaperPlaylistService != null
+				? await wallpaperPlaylistService.GetConfigAsync()
+				: null;
 			BackupDataModel backupModel = new BackupDataModel
 			{
 				SchemaVersion = 1,
@@ -43,7 +63,9 @@ public class BackupService(ISettingsService settingsService, IBookmarkService bo
 						CustomDownloadFolderName = settings.CustomDownloadFolderName,
 						DontShowDownloadPromptAgain = settings.DontShowDownloadPromptAgain,
 						WidgetOpacity = settings.WidgetOpacity,
-						NotifyNewContent = settings.NotifyNewContent
+						NotifyNewContent = settings.NotifyNewContent,
+						HasHandledStoreRatingPrompt = settings.HasHandledStoreRatingPrompt,
+						AppLaunchCount = settings.AppLaunchCount
 					},
 					Bookmarks = bookmarks,
 					History = history,
@@ -51,19 +73,22 @@ public class BackupService(ISettingsService settingsService, IBookmarkService bo
 					Usage = new UsageBackupData
 					{
 						TotalUsageSeconds = totalUsageSeconds,
+						CumulativeNetworkBytes = networkStatsService?.TotalBytesConsumed,
 						Sessions = sessions,
 						AwardedMilestones = usageMilestoneService.GetAwardedMilestones()
 					},
 					OfflinePages = offlinePages,
-					RecentSearches = recentSearches
+					RecentSearches = recentSearches,
+					LastSelectedSearchCategory = string.IsNullOrWhiteSpace(lastSearchCategory) ? null : lastSearchCategory,
+					WallpaperPlaylist = wallpaperPlaylist
 				}
 			};
 			string json = JsonSerializer.Serialize(backupModel, AppJsonContext.Default.BackupDataModel);
-			string tempPath = Path.Combine(path2: $"kopolart_backup_{DateTime.Now:yyyyMMdd_HHmmss}.json", path1: FileSystem.CacheDirectory);
-			await File.WriteAllTextAsync(tempPath, json);
+			string tempPath = Path.Combine(FileSystem.CacheDirectory, $"kopolart_backup_{DateTime.Now:yyyyMMdd_HHmmss}.json");
+			await File.WriteAllTextAsync(tempPath, json, new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
 			await Share.Default.RequestAsync(new ShareFileRequest
 			{
-				Title = "ذخیره فایل پشتیبان کپل\u200cآرت",
+				Title = "ذخیره فایل پشتیبان کپل‌آرت",
 				File = new ShareFile(tempPath, "application/json")
 			});
 			return true;
@@ -71,7 +96,7 @@ public class BackupService(ISettingsService settingsService, IBookmarkService bo
 		catch (Exception ex)
 		{
 			Debug.WriteLine("[BackupService] Export error: " + ex.Message);
-			await customAlertService.ShowAlertAsync("خطا در پشتیبان\u200cگیری", "هنگام ایجاد فایل پشتیبان خطایی رخ داد. لطفا\u064b دوباره تلاش کنید.", "تأیید", AlertType.Error);
+			await customAlertService.ShowAlertAsync("خطا در پشتیبان‌گیری", "هنگام ایجاد فایل پشتیبان خطایی رخ داد. لطفاً دوباره تلاش کنید.", "تأیید", AlertType.Error);
 			return false;
 		}
 	}
@@ -82,7 +107,7 @@ public class BackupService(ISettingsService settingsService, IBookmarkService bo
 		{
 			FileResult? pickResult = await FilePicker.Default.PickAsync(new PickOptions
 			{
-				PickerTitle = "انتخاب فایل پشتیبان کپل\u200cآرت (JSON)"
+				PickerTitle = "انتخاب فایل پشتیبان کپل‌آرت (JSON)"
 			});
 			if (pickResult == null)
 			{
@@ -91,10 +116,20 @@ public class BackupService(ISettingsService settingsService, IBookmarkService bo
 			string json;
 			using (Stream stream = await ((FileBase)pickResult).OpenReadAsync())
 			{
+				if (stream.CanSeek && stream.Length > MaxBackupFileSizeBytes)
+				{
+					await customAlertService.ShowAlertAsync("فایل بسیار بزرگ است", "حجم فایل پشتیبان نباید بیشتر از ۵۰ مگابایت باشد.", "متوجه شدم", AlertType.Error);
+					return false;
+				}
 				using StreamReader reader = new StreamReader(stream);
 				json = await reader.ReadToEndAsync();
+				if (System.Text.Encoding.UTF8.GetByteCount(json) > MaxBackupFileSizeBytes)
+				{
+					await customAlertService.ShowAlertAsync("فایل بسیار بزرگ است", "حجم فایل پشتیبان نباید بیشتر از ۵۰ مگابایت باشد.", "متوجه شدم", AlertType.Error);
+					return false;
+				}
 			}
-			BackupDataModel backup = null;
+			BackupDataModel? backup = null;
 			try
 			{
 				backup = JsonSerializer.Deserialize(json, AppJsonContext.Default.BackupDataModel);
@@ -105,7 +140,7 @@ public class BackupService(ISettingsService settingsService, IBookmarkService bo
 			}
 			if (backup == null || backup.AppName != "KopolArt.Mobile" || backup.Data == null)
 			{
-				await customAlertService.ShowAlertAsync("فایل نامعتبر", "این فایل معتبر نیست یا ساختار استاندارد پشتیبان کپل\u200cآرت را ندارد.", "متوجه شدم", AlertType.Error);
+				await customAlertService.ShowAlertAsync("فایل نامعتبر", "این فایل معتبر نیست یا ساختار استاندارد پشتیبان کپل‌آرت را ندارد.", "متوجه شدم", AlertType.Error);
 				return false;
 			}
 			string persianDate = PersianFormatHelper.FormatPersianDate(backup.ExportedAtUtc).ToPersianDigits();
@@ -115,14 +150,14 @@ public class BackupService(ISettingsService settingsService, IBookmarkService bo
 			string sCount = (backup.Data.Usage?.Sessions?.Count).GetValueOrDefault().ToString().ToPersianDigits();
 			string oCount = (backup.Data.OfflinePages?.Count ?? 0).ToString().ToPersianDigits();
 			string rCount = (backup.Data.RecentSearches?.Count ?? 0).ToString().ToPersianDigits();
-			string message = $"فایل پشتیبان با مشخصات زیر پیدا شد:\n\n• تاریخ پشتیبان: {persianDate}\n• نشان\u200cشده\u200cها: {bCount} مورد\n• تاریخچه صفحات: {hCount} مورد\n• سوابق دانلود: {dCount} مورد\n• جلسات و لاگ\u200cها: {sCount} جلسه\n• صفحات آفلاین: {oCount} مورد\n• جستجوهای اخیر: {rCount} مورد\n\nنحوه بازگردانی اطلاعات را انتخاب کنید:";
+			string message = $"فایل پشتیبان با مشخصات زیر پیدا شد:\n\n• تاریخ پشتیبان: {persianDate}\n• نشان‌شده‌ها: {bCount} مورد\n• تاریخچه صفحات: {hCount} مورد\n• سوابق دانلود: {dCount} مورد\n• جلسات و لاگ‌ها: {sCount} جلسه\n• صفحات آفلاین: {oCount} مورد\n• جستجوهای اخیر: {rCount} مورد\n\nنحوه بازگردانی اطلاعات را انتخاب کنید:";
 			string choice = await customAlertService.ShowChoiceAsync("بازیابی فایل پشتیبان", message, "ادغام هوشمند (Smart Merge)", "جایگزینی کامل (Overwrite)");
 			if (string.IsNullOrEmpty(choice))
 			{
 				return false;
 			}
 			bool overwrite = choice == "secondary";
-			if (backup.Data.Settings != null)
+			if (overwrite && backup.Data.Settings != null)
 			{
 				settingsService.Settings.ShowLoadingOnNavigation = backup.Data.Settings.ShowLoadingOnNavigation;
 				settingsService.Settings.OpenDashboardAtStartup = backup.Data.Settings.OpenDashboardAtStartup;
@@ -130,11 +165,23 @@ public class BackupService(ISettingsService settingsService, IBookmarkService bo
 				settingsService.Settings.AutoClearCacheOnExit = backup.Data.Settings.AutoClearCacheOnExit;
 				settingsService.Settings.AppThemeMode = backup.Data.Settings.AppThemeMode;
 				settingsService.Settings.HasCompletedOnboarding = backup.Data.Settings.HasCompletedOnboarding;
-				settingsService.Settings.CustomDownloadFolderUri = backup.Data.Settings.CustomDownloadFolderUri;
-				settingsService.Settings.CustomDownloadFolderName = backup.Data.Settings.CustomDownloadFolderName;
 				settingsService.Settings.DontShowDownloadPromptAgain = backup.Data.Settings.DontShowDownloadPromptAgain;
 				settingsService.Settings.WidgetOpacity = backup.Data.Settings.WidgetOpacity;
 				settingsService.Settings.NotifyNewContent = backup.Data.Settings.NotifyNewContent;
+				settingsService.Settings.HasHandledStoreRatingPrompt = backup.Data.Settings.HasHandledStoreRatingPrompt;
+				settingsService.Settings.AppLaunchCount = backup.Data.Settings.AppLaunchCount;
+
+				if (HasPersistedWritePermission(backup.Data.Settings.CustomDownloadFolderUri))
+				{
+					settingsService.Settings.CustomDownloadFolderUri = backup.Data.Settings.CustomDownloadFolderUri;
+					settingsService.Settings.CustomDownloadFolderName = backup.Data.Settings.CustomDownloadFolderName;
+				}
+				else
+				{
+					settingsService.Settings.CustomDownloadFolderUri = null;
+					settingsService.Settings.CustomDownloadFolderName = null;
+				}
+
 				if (!string.IsNullOrEmpty(backup.Data.Settings.LastVisitedUrl))
 				{
 					settingsService.Settings.LastVisitedUrl = backup.Data.Settings.LastVisitedUrl;
@@ -157,6 +204,10 @@ public class BackupService(ISettingsService settingsService, IBookmarkService bo
 			if (backup.Data.Usage != null)
 			{
 				await usageTrackerService.ImportSessionsAsync(backup.Data.Usage.Sessions ?? new List<UsageRecord>(), backup.Data.Usage.TotalUsageSeconds, overwrite);
+				if (backup.Data.Usage.CumulativeNetworkBytes.HasValue)
+				{
+					networkStatsService?.RestoreCumulativeBytes(backup.Data.Usage.CumulativeNetworkBytes.Value, overwrite);
+				}
 				if (backup.Data.Usage.AwardedMilestones != null && backup.Data.Usage.AwardedMilestones.Count > 0)
 				{
 					if (overwrite)
@@ -172,21 +223,78 @@ public class BackupService(ISettingsService settingsService, IBookmarkService bo
 			}
 			if (backup.Data.OfflinePages != null && offlinePageService != null)
 			{
-				await offlinePageService.ImportOfflinePagesAsync(backup.Data.OfflinePages);
+				await offlinePageService.ImportOfflinePagesAsync(backup.Data.OfflinePages, overwrite);
 			}
 			if (backup.Data.RecentSearches != null && searchHistoryService != null)
 			{
 				await searchHistoryService.ImportRecentSearchesAsync(backup.Data.RecentSearches, overwrite);
 			}
-			string modeText = (overwrite ? "جایگزینی کامل" : "ادغام هوشمند");
-			await customAlertService.ShowAlertAsync("بازیابی موفقیت\u200cآمیز", "اطلاعات فایل پشتیبان با موفقیت به روش «" + modeText + "» بازیابی شد.", "بسیار عالی", AlertType.Success);
+			if (backup.Data.WallpaperPlaylist != null && wallpaperPlaylistService != null)
+			{
+				await wallpaperPlaylistService.ImportConfigAsync(backup.Data.WallpaperPlaylist, overwrite);
+#if ANDROID
+				Platforms.Android.Services.WallpaperRotationScheduler.SyncScheduleFromDisk(global::Android.App.Application.Context);
+#endif
+			}
+			if (!string.IsNullOrWhiteSpace(backup.Data.LastSelectedSearchCategory) &&
+			    (overwrite || !Preferences.Default.ContainsKey(Constants.Keys.LastSelectedSearchCategory)))
+			{
+				Preferences.Default.Set(Constants.Keys.LastSelectedSearchCategory, backup.Data.LastSelectedSearchCategory);
+			}
+
+			homeScreenService?.NotifyWidgetUpdate();
+			string modeText = overwrite ? "جایگزینی کامل" : "ادغام هوشمند";
+			await customAlertService.ShowAlertAsync("بازیابی موفقیت‌آمیز", "اطلاعات فایل پشتیبان با موفقیت به روش «" + modeText + "» بازیابی شد.", "بسیار عالی", AlertType.Success);
 			return true;
 		}
 		catch (Exception ex2)
 		{
 			Debug.WriteLine("[BackupService] Import error: " + ex2.Message);
-			await customAlertService.ShowAlertAsync("خطا در بازیابی", "هنگام بازیابی اطلاعات خطایی رخ داد. لطفا\u064b فایل را بررسی کرده و دوباره امتحان کنید.", "تأیید", AlertType.Error);
+			await customAlertService.ShowAlertAsync("خطا در بازیابی", "هنگام بازیابی اطلاعات خطایی رخ داد. لطفاً فایل را بررسی کرده و دوباره امتحان کنید.", "تأیید", AlertType.Error);
 			return false;
 		}
+	}
+
+	private static void CleanupOldBackupCacheFiles()
+	{
+		try
+		{
+			foreach (string file in Directory.EnumerateFiles(FileSystem.CacheDirectory, "kopolart_backup_*.json"))
+			{
+				File.Delete(file);
+			}
+		}
+		catch
+		{
+			// Best effort cleanup
+		}
+	}
+
+	private static bool HasPersistedWritePermission(string? uriString)
+	{
+		if (string.IsNullOrWhiteSpace(uriString))
+		{
+			return false;
+		}
+#if ANDROID
+		try
+		{
+			var perms = Android.App.Application.Context.ContentResolver?.PersistedUriPermissions;
+			if (perms == null) return false;
+			foreach (var perm in perms)
+			{
+				if (perm.IsWritePermission &&
+				    string.Equals(perm.Uri?.ToString(), uriString, StringComparison.OrdinalIgnoreCase))
+				{
+					return true;
+				}
+			}
+		}
+		catch (Exception ex)
+		{
+			Debug.WriteLine($"[BackupService] SAF permission check failed: {ex.Message}");
+		}
+#endif
+		return false;
 	}
 }

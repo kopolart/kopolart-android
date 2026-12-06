@@ -80,18 +80,22 @@ namespace KopolArt.Mobile.Platforms.Android.Services
                 System.Diagnostics.Debug.WriteLine($"[AndroidUpdateDownloader] HttpClient error, attempting DownloadManager fallback: {ex.Message}");
             }
 
-            // Secondary fallback: Android DownloadManager
+            // Secondary fallback: Android DownloadManager (only when writing to external files dir)
             try
             {
-                var downloadManager = (DownloadManager?)context.GetSystemService(Context.DownloadService);
-                if (downloadManager != null)
+                if (externalDownloadsDir != context.CacheDir)
                 {
-                    return await DownloadViaDownloadManagerAsync(
-                        downloadManager,
-                        url,
-                        destinationFile,
-                        progressCallback,
-                        cancellationToken);
+                    var downloadManager = (DownloadManager?)context.GetSystemService(Context.DownloadService);
+                    if (downloadManager != null)
+                    {
+                        return await DownloadViaDownloadManagerAsync(
+                            context,
+                            downloadManager,
+                            url,
+                            destinationFile,
+                            progressCallback,
+                            cancellationToken);
+                    }
                 }
             }
             catch (Exception ex)
@@ -103,6 +107,7 @@ namespace KopolArt.Mobile.Platforms.Android.Services
         }
 
         private static async Task<string> DownloadViaDownloadManagerAsync(
+            Context context,
             DownloadManager downloadManager,
             string url,
             Java.IO.File destinationFile,
@@ -114,7 +119,7 @@ namespace KopolArt.Mobile.Platforms.Android.Services
             request.SetDescription(NotificationDescription);
             request.SetMimeType("application/vnd.android.package-archive");
             request.SetNotificationVisibility(DownloadVisibility.VisibleNotifyCompleted);
-            request.SetDestinationUri(Uri.FromFile(destinationFile));
+            request.SetDestinationInExternalFilesDir(context, global::Android.OS.Environment.DirectoryDownloads, ApkFileName);
             request.SetAllowedOverMetered(true);
             request.SetAllowedOverRoaming(true);
 
@@ -227,17 +232,25 @@ namespace KopolArt.Mobile.Platforms.Android.Services
             using var httpClient = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
             httpClient.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", Constants.Network.AppUserAgent);
 
+            using var session = new Models.ActiveDownloadSession(
+                notifId,
+                NotificationTitle,
+                (pct, paused) => notifService.ShowProgressNotification(notifId, NotificationTitle, pct, paused));
+            ActiveDownloadTracker.Register(session);
+            using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, session.CancellationToken);
+            var linkedToken = linkedCts.Token;
+
             notifService.ShowProgressNotification(notifId, NotificationTitle, -1);
 
             try
             {
-                using var response = await httpClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+                using var response = await httpClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, linkedToken);
                 response.EnsureSuccessStatusCode();
 
                 long totalBytes = response.Content.Headers.ContentLength ?? -1L;
 
                 await using (var fileStream = new FileStream(destinationFile.AbsolutePath, FileMode.Create, FileAccess.Write, FileShare.None, 32768, true))
-                await using (var contentStream = await response.Content.ReadAsStreamAsync(cancellationToken))
+                await using (var contentStream = await response.Content.ReadAsStreamAsync(linkedToken))
                 {
                     var buffer = new byte[32768];
                     long totalRead = 0;
@@ -248,9 +261,13 @@ namespace KopolArt.Mobile.Platforms.Android.Services
                     // Initial progress report
                     progressCallback(totalBytes > 0 ? 0.0 : -1.0, 0, totalBytes);
 
-                    while ((read = await contentStream.ReadAsync(buffer.AsMemory(0, buffer.Length), cancellationToken)) > 0)
+                    while (true)
                     {
-                        await fileStream.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
+                        await session.WaitWhilePausedAsync(linkedToken);
+                        read = await contentStream.ReadAsync(buffer.AsMemory(0, buffer.Length), linkedToken);
+                        if (read <= 0) break;
+
+                        await fileStream.WriteAsync(buffer.AsMemory(0, read), linkedToken);
                         totalRead += read;
 
                         long nowTicks = System.Environment.TickCount64;
@@ -270,7 +287,11 @@ namespace KopolArt.Mobile.Platforms.Android.Services
                             if (percent != lastReportedPercent)
                             {
                                 lastReportedPercent = percent;
-                                notifService.ShowProgressNotification(notifId, NotificationTitle, percent);
+                                session.CurrentProgress = percent;
+                                if (!session.IsPaused)
+                                {
+                                    notifService.ShowProgressNotification(notifId, NotificationTitle, percent);
+                                }
                             }
                         }
                         else
@@ -322,6 +343,7 @@ namespace KopolArt.Mobile.Platforms.Android.Services
             }
             finally
             {
+                ActiveDownloadTracker.Unregister(notifId);
                 try
                 {
                     if (wakeLock?.IsHeld == true)

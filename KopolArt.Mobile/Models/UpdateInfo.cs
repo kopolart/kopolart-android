@@ -10,6 +10,9 @@ namespace KopolArt.Mobile.Models
         [JsonPropertyName("url")]
         public string Url { get; set; } = string.Empty;
 
+        [JsonPropertyName("sha256")]
+        public string? Sha256 { get; set; }
+
         [JsonPropertyName("updates")]
         public List<UpdateRelease> Updates { get; set; } = new();
     }

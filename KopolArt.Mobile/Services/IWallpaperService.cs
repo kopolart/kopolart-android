@@ -10,6 +10,8 @@ namespace KopolArt.Mobile.Services
 
         Task<WallpaperPreview?> CreatePreviewAsync(string localPath);
 
+        Task<string?> GetOrCreateThumbnailAsync(string localPath);
+
         Task<WallpaperSetResult> SetAsync(string localPath, WallpaperCrop crop, WallpaperTarget target);
 
         void DeletePreviewFile(string? previewFilePath);

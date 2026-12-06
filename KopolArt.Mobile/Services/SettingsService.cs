@@ -35,6 +35,7 @@ namespace KopolArt.Mobile.Services
                         Settings.HasCompletedOnboarding = Settings.HasCompletedOnboarding || prefOnboarding;
                         Preferences.Set(Constants.Keys.OpenDashboardAtStartup, Settings.OpenDashboardAtStartup);
                         Preferences.Set(Constants.Keys.HasCompletedOnboarding, Settings.HasCompletedOnboarding);
+                        Preferences.Set(Constants.Keys.NotifyNewContent, Settings.NotifyNewContent);
                         Preferences.Set("WidgetOpacity", Settings.WidgetOpacity);
                         return;
                     }
@@ -97,6 +98,7 @@ namespace KopolArt.Mobile.Services
 
             Preferences.Set(Constants.Keys.OpenDashboardAtStartup, settings.OpenDashboardAtStartup);
             Preferences.Set(Constants.Keys.HasCompletedOnboarding, settings.HasCompletedOnboarding);
+            Preferences.Set(Constants.Keys.NotifyNewContent, settings.NotifyNewContent);
             Preferences.Set("WidgetOpacity", settings.WidgetOpacity);
 
             await _saveLock.WaitAsync().ConfigureAwait(false);
@@ -302,78 +304,79 @@ namespace KopolArt.Mobile.Services
 #endif
         }
 
-        public Task ClearCacheAsync()
+        public async Task ClearCacheAsync()
         {
-            return Task.Run(() =>
-            {
 #if ANDROID
-                try
+            try
+            {
+                await MainThread.InvokeOnMainThreadAsync(() =>
                 {
-                    MainThread.BeginInvokeOnMainThread(() =>
-                    {
-                        // Clear WebView cache
-                        var webView = new Android.Webkit.WebView(Android.App.Application.Context);
-                        webView.ClearCache(true);
-                        webView.Destroy();
-                    });
+                    var webView = new Android.Webkit.WebView(Android.App.Application.Context);
+                    webView.ClearCache(true);
+                    webView.Destroy();
+                });
 
+                await Task.Run(() =>
+                {
                     var cacheDir = Android.App.Application.Context.CacheDir;
                     if (cacheDir != null && cacheDir.Exists())
                     {
-                        DeleteDirectoryContents(cacheDir, deleteSelf: false);
+                        DeleteDirectoryContents(cacheDir, deleteSelf: false, skipRootChildNames: new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                        {
+                            "kopolart_fonts",
+                            "app-update.apk"
+                        });
                     }
-                }
-                catch (Exception ex)
-                {
-                    System.Diagnostics.Debug.WriteLine($"[SettingsService] ClearCache error: {ex.Message}");
-                }
+                });
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[SettingsService] ClearCache error: {ex.Message}");
+            }
+#else
+            await Task.CompletedTask;
 #endif
-            });
         }
 
-        public Task ClearCookiesAsync()
+        public async Task ClearCookiesAsync()
         {
-            return Task.Run(() =>
-            {
 #if ANDROID
-                try
+            try
+            {
+                await MainThread.InvokeOnMainThreadAsync(() =>
                 {
-                    MainThread.BeginInvokeOnMainThread(() =>
-                    {
-                        var cookieManager = Android.Webkit.CookieManager.Instance;
-                        cookieManager?.RemoveAllCookies(null);
-                        cookieManager?.Flush();
-                    });
-                }
-                catch (Exception ex)
-                {
-                    System.Diagnostics.Debug.WriteLine($"[SettingsService] ClearCookies error: {ex.Message}");
-                }
+                    var cookieManager = Android.Webkit.CookieManager.Instance;
+                    cookieManager?.RemoveAllCookies(null);
+                    cookieManager?.Flush();
+                });
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[SettingsService] ClearCookies error: {ex.Message}");
+            }
+#else
+            await Task.CompletedTask;
 #endif
-            });
         }
 
-        public Task ClearAppDataAsync()
+        public async Task ClearAppDataAsync()
         {
-            return Task.Run(async () =>
-            {
-                SessionLastVisitedUrl = null;
-                await ClearCacheAsync();
-                await ClearCookiesAsync();
+            SessionLastVisitedUrl = null;
+            await ClearCacheAsync();
+            await ClearCookiesAsync();
 #if ANDROID
-                try
+            try
+            {
+                await MainThread.InvokeOnMainThreadAsync(() =>
                 {
-                    MainThread.BeginInvokeOnMainThread(() =>
-                    {
-                        Android.Webkit.WebStorage.Instance?.DeleteAllData();
-                    });
-                }
-                catch (Exception ex)
-                {
-                    System.Diagnostics.Debug.WriteLine($"[SettingsService] ClearAppData error: {ex.Message}");
-                }
+                    Android.Webkit.WebStorage.Instance?.DeleteAllData();
+                });
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[SettingsService] ClearAppData error: {ex.Message}");
+            }
 #endif
-            });
         }
 
         private static long GetDirectorySize(DirectoryInfo dir)
@@ -398,7 +401,7 @@ namespace KopolArt.Mobile.Services
         }
 
 #if ANDROID
-        private static void DeleteDirectoryContents(Java.IO.File dir, bool deleteSelf = false)
+        private static void DeleteDirectoryContents(Java.IO.File dir, bool deleteSelf = false, ISet<string>? skipRootChildNames = null)
         {
             if (dir.IsDirectory)
             {
@@ -407,6 +410,10 @@ namespace KopolArt.Mobile.Services
                 {
                     foreach (var child in children)
                     {
+                        if (skipRootChildNames != null && skipRootChildNames.Contains(child.Name))
+                        {
+                            continue;
+                        }
                         DeleteDirectoryContents(child, deleteSelf: true);
                     }
                 }

@@ -20,15 +20,13 @@ namespace KopolArt.Mobile.Services
             {
                 if (_isInitialized) return;
 
-                if (File.Exists(OfflinePagesJsonPath))
+                var loaded = await AtomicJsonStore.ReadJsonWithBackupFallbackAsync(
+                    OfflinePagesJsonPath,
+                    AppJsonContext.Default.ListOfflinePageItem);
+                if (loaded != null)
                 {
-                    var json = await File.ReadAllTextAsync(OfflinePagesJsonPath);
-                    var loaded = JsonSerializer.Deserialize(json, AppJsonContext.Default.ListOfflinePageItem);
-                    if (loaded != null)
-                    {
-                        _items.Clear();
-                        _items.AddRange(loaded.OrderByDescending(x => x.SavedAtUtc));
-                    }
+                    _items.Clear();
+                    _items.AddRange(loaded.OrderByDescending(x => x.SavedAtUtc));
                 }
                 _isInitialized = true;
             }
@@ -219,15 +217,39 @@ namespace KopolArt.Mobile.Services
             }
         }
 
-        public async Task<bool> ImportOfflinePagesAsync(List<OfflinePageItem> pages)
+        public async Task<bool> ImportOfflinePagesAsync(List<OfflinePageItem> pages, bool overwrite = false)
         {
-            if (pages == null || pages.Count == 0) return true;
+            if (pages == null) return true;
 
             await InitializeAsync();
             await _semaphore.WaitAsync();
             try
             {
-                foreach (var page in pages)
+                var validIncoming = pages
+                    .Where(p => !string.IsNullOrWhiteSpace(p.FilePath) && File.Exists(p.FilePath))
+                    .ToList();
+
+                if (overwrite)
+                {
+                    var keptPaths = new HashSet<string>(
+                        validIncoming.Select(p => p.FilePath),
+                        StringComparer.OrdinalIgnoreCase);
+
+                    foreach (var existing in _items)
+                    {
+                        if (!string.IsNullOrWhiteSpace(existing.FilePath) &&
+                            !keptPaths.Contains(existing.FilePath) &&
+                            File.Exists(existing.FilePath))
+                        {
+                            try { File.Delete(existing.FilePath); }
+                            catch { /* best effort cleanup */ }
+                        }
+                    }
+
+                    _items.Clear();
+                }
+
+                foreach (var page in validIncoming)
                 {
                     if (!_items.Any(x => x.Id == page.Id || x.OriginalUrl == page.OriginalUrl))
                     {
@@ -252,7 +274,7 @@ namespace KopolArt.Mobile.Services
         private async Task SaveToFileAsync()
         {
             var json = JsonSerializer.Serialize(_items, AppJsonContext.Default.ListOfflinePageItem);
-            await File.WriteAllTextAsync(OfflinePagesJsonPath, json);
+            await AtomicJsonStore.WriteAtomicAsync(OfflinePagesJsonPath, json);
         }
     }
 }

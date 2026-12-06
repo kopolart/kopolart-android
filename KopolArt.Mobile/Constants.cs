@@ -11,8 +11,6 @@
             public const string Terms = "https://kopolart.ir/terms";
             public const string License = "https://kopolart.ir/license";
             public const string CcByLicense = "https://creativecommons.org/licenses/by/4.0/";
-            public const string MainHost = "kopolart.ir";
-            public const string WwwMainHost = "www.kopolart.ir";
             public const string UpdateJsonUrl = "https://kopolart.ir/json/app-updates-android.json";
             public const string UserLogin = "https://kopolart.ir/login";
             public const string UserRegister = "https://kopolart.ir/register";
@@ -39,41 +37,6 @@
             public const string Bale = "https://ble.ir/kopolart";
             public const string Eita = "https://eitaa.com/kopolart";
             public const string Github = "https://github.com/kopolart";
-
-            public static readonly string[] AllowedSocialHosts =
-            [
-                "instagram.com",
-                "www.instagram.com",
-                "t.me",
-                "telegram.me",
-                "telegram.org",
-                "api.whatsapp.com",
-                "wa.me",
-                "whatsapp.com",
-                "www.whatsapp.com",
-                "x.com",
-                "www.x.com",
-                "twitter.com",
-                "www.twitter.com",
-                "youtube.com",
-                "www.youtube.com",
-                "youtu.be",
-                "linkedin.com",
-                "www.linkedin.com",
-                "pinterest.com",
-                "www.pinterest.com",
-                "ble.ir",
-                "www.ble.ir",
-                "aparat.com",
-                "www.aparat.com",
-                "eitaa.com",
-                "www.eitaa.com"
-            ];
-        }
-
-        public static class Paths
-        {
-            public const string OfflinePagesFolderName = "OfflinePages";
         }
 
         public static class Network

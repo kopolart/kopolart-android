@@ -536,6 +536,28 @@
                     </VerticalStackLayout>
                 </Border>
 
+                <!-- Store Rating Card (Bazaar & Myket only; hidden in Direct builds) -->
+                <Border Style="{StaticResource LuxuryCardStyle}"
+                        Padding="16"
+                        IsVisible="{Binding SupportsStoreRating}">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" VerticalOptions="Center">
+                        <VerticalStackLayout Grid.Column="0" Spacing="4" VerticalOptions="Center">
+                            <Label Style="{StaticResource CardSectionTitleLabelStyle}"
+                                   Text="امتیاز به کپل‌آرت" />
+                            <Label Text="{Binding RateCardSubtitle}"
+                                   Style="{StaticResource CardRowSubtitleLabelStyle}" />
+                        </VerticalStackLayout>
+                        <Button Grid.Column="1"
+                                Text="{Binding RateButtonText}"
+                                Command="{Binding RateAppCommand}"
+                                Style="{StaticResource LuxuryPrimaryButtonStyle}"
+                                HeightRequest="38"
+                                Padding="16,0"
+                                FontSize="{StaticResource FontSize12}"
+                                VerticalOptions="Center" />
+                    </Grid>
+                </Border>
+
                 <!-- Feature Tour / Walkthrough -->
                 <Border Style="{StaticResource LuxuryCardStyle}" Padding="16">
                     <Grid ColumnDefinitions="*,Auto" VerticalOptions="Center">

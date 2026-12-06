@@ -87,10 +87,27 @@ namespace KopolArt.Mobile.Platforms.Android.Services
             foreach (char c in Path.GetInvalidFileNameChars())
                 name = name.Replace(c, '_');
 
-            name = name.Replace("/", "_").Replace("\\", "_").Trim();
+            name = name.Replace("/", "_").Replace("\\", "_").Replace("..", "_").Trim();
 
-            if (string.IsNullOrWhiteSpace(name))
+            if (string.IsNullOrWhiteSpace(name) || name == "." || name == "..")
                 return "download_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".bin";
+
+            // Clamp UTF-8 byte length to <= 200 bytes while preserving extension (Android NAME_MAX = 255)
+            if (System.Text.Encoding.UTF8.GetByteCount(name) > 200)
+            {
+                string ext = Path.GetExtension(name);
+                if (System.Text.Encoding.UTF8.GetByteCount(ext) > 32)
+                {
+                    ext = string.Empty;
+                }
+                string baseName = Path.GetFileNameWithoutExtension(name);
+                int maxBaseBytes = 200 - System.Text.Encoding.UTF8.GetByteCount(ext);
+                while (baseName.Length > 1 && System.Text.Encoding.UTF8.GetByteCount(baseName) > maxBaseBytes)
+                {
+                    baseName = baseName[..^1];
+                }
+                name = baseName + ext;
+            }
 
             return name;
         }
