@@ -36,7 +36,6 @@ namespace KopolArt.Mobile.Extensions
                 services.AddSingleton<ISearchHistoryService, SearchHistoryService>();
                 services.AddSingleton<IBottomNavigationService, BottomNavigationService>();
                 services.AddSingleton<IWallpaperPlaylistService, WallpaperPlaylistService>();
-                services.AddSingleton<IQrCodeService, QrCodeService>();
 
                 return services;
             }
@@ -58,8 +57,6 @@ namespace KopolArt.Mobile.Extensions
                 services.AddTransient<GesturesViewModel>();
                 services.AddTransient<WallpaperPreviewViewModel>();
                 services.AddTransient<WallpaperPlaylistViewModel>();
-                services.AddTransient<QrShareViewModel>();
-                services.AddTransient<QrScannerViewModel>();
                 services.AddTransient<BottomNavBarViewModel>();
 
 
@@ -83,8 +80,6 @@ namespace KopolArt.Mobile.Extensions
                 services.AddTransient<UpdatesHistoryPage>();
                 services.AddTransient<WallpaperPreviewPage>();
                 services.AddTransient<WallpaperPlaylistPage>();
-                services.AddTransient<QrSharePage>();
-                services.AddTransient<QrScannerPage>();
 
 
                 return services;

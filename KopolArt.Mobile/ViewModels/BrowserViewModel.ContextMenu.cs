@@ -24,7 +24,6 @@ namespace KopolArt.Mobile.ViewModels
                 string reloadOptionText = "بارگذاری مجدد صفحه";
                 string returnToDashboardOptionText = "بازگشت به داشبورد";
                 string openInBrowserOptionText = "باز کردن در مرورگر گوشی";
-                string qrOptionText = "کد QR این صفحه";
                 var options = new List<AlertOptionItem>
                 {
                     new("جستجو در صفحه", KopolArtFaIcons.Search, findOptionText),
@@ -35,7 +34,6 @@ namespace KopolArt.Mobile.ViewModels
 
                     new("اشتراک‌گذاری", KopolArtFaIcons.ShareSquared, shareOptionText),
                     new("کپی پیوند", KopolArtFaIcons.Copy, copyOptionText),
-                    new("کد QR صفحه", KopolArtFaIcons.Mobile, qrOptionText),
                     new("تازه‌سازی", KopolArtFaIcons.Refresh, reloadOptionText),
                     new("داشبورد", KopolArtFaIcons.ThLarge, returnToDashboardOptionText),
                     new("مرورگر گوشی", KopolArtFaIcons.ExportAlt, openInBrowserOptionText)
@@ -132,17 +130,6 @@ namespace KopolArt.Mobile.ViewModels
 #if ANDROID
                     Android.Widget.Toast.MakeText(Android.App.Application.Context, "پیوند صفحه کپی شد", Android.Widget.ToastLength.Short)?.Show();
 #endif
-                }
-                else if (action == qrOptionText || action == "کد QR صفحه")
-                {
-                    if (Shell.Current != null)
-                    {
-                        await Shell.Current.GoToAsync(nameof(Views.QrSharePage), new Dictionary<string, object>
-                        {
-                            { "url", currentUrl },
-                            { "title", pageTitle ?? string.Empty }
-                        });
-                    }
                 }
                 else if (action == reloadOptionText || action == "تازه‌سازی")
                 {

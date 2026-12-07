@@ -790,7 +790,7 @@
                 </Border>
 
                 <!-- 5. Dashboard 2-Column Grid -->
-                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="12">
+                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="12">
 
                     <!-- 1. Settings -->
                     <Border Grid.Row="0" Grid.Column="0"
@@ -1040,40 +1040,6 @@
                                        FontFamily="KopolFontMedium"
                                        TextColor="{AppThemeBinding Light={StaticResource TextMutedLight}, Dark={StaticResource TextMutedDark}}" />
                             </VerticalStackLayout>
-                        </Grid>
-                    </Border>
-
-                    <!-- 9. QR Scanner (Cross-Device Quick URL Transfer) -->
-                    <Border Grid.Row="4" Grid.ColumnSpan="2"
-                            Style="{StaticResource LuxuryCardStyle}"
-                            Padding="16,14">
-                        <Border.GestureRecognizers>
-                            <TapGestureRecognizer Command="{Binding OpenQrScannerCommand}" />
-                        </Border.GestureRecognizers>
-
-                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" VerticalOptions="Center">
-                            <Border Grid.Column="0" Style="{StaticResource CardRowIconBorderStyle}">
-                                <Label Text="{x:Static helpers:KopolArtFaIcons.Eye}"
-                                       Style="{StaticResource CardRowIconLabelStyle}" />
-                            </Border>
-
-                            <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
-                                <Label Text="اسکن کد QR"
-                                       FontSize="{StaticResource FontSize15_5}"
-                                       FontFamily="KopolFontBold"
-                                       TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
-                                <Label Text="باز کردن سریع صفحه کپل‌آرت از ویندوز یا گوشی دیگر"
-                                       FontSize="{StaticResource FontSize11}"
-                                       FontFamily="KopolFontMedium"
-                                       TextColor="{AppThemeBinding Light={StaticResource TextMutedLight}, Dark={StaticResource TextMutedDark}}" />
-                            </VerticalStackLayout>
-
-                            <Label Grid.Column="2"
-                                   Text="{x:Static helpers:KopolArtFaIcons.AngleLeft}"
-                                   FontFamily="KopolArtFa"
-                                   FontSize="{StaticResource FontSize16}"
-                                   TextColor="{AppThemeBinding Light={StaticResource TextMutedLight}, Dark={StaticResource TextMutedDark}}"
-                                   VerticalOptions="Center" />
                         </Grid>
                     </Border>
 

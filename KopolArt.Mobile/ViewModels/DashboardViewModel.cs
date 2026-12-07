@@ -308,8 +308,6 @@ namespace KopolArt.Mobile.ViewModels
 
         public ICommand OpenAboutCommand { get; }
 
-        public ICommand OpenQrScannerCommand { get; }
-
         public ICommand ExitCommand { get; }
 
         public ICommand OpenUserProfileCommand { get; }
@@ -430,8 +428,6 @@ namespace KopolArt.Mobile.ViewModels
             OpenContactCommand = new Command(async () => await Shell.Current.GoToAsync("ContactUsPage"));
 
             OpenAboutCommand = new Command(async () => await Shell.Current.GoToAsync("AboutPage"));
-
-            OpenQrScannerCommand = new Command(async () => await Shell.Current.GoToAsync("QrScannerPage"));
 
             ExitCommand = new Command(async () => await ConfirmAndExitAppAsync());
 

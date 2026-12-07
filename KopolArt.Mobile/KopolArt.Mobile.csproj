@@ -121,8 +121,6 @@
 		<TrimmerRootAssembly Include="Microsoft.Maui.Controls" />
 		<TrimmerRootAssembly Include="Microsoft.Maui.Graphics" />
 		<TrimmerRootAssembly Include="Microsoft.Maui.Essentials" />
-		<TrimmerRootAssembly Include="zxing" />
-		<TrimmerRootAssembly Include="QRCoder" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -146,8 +144,6 @@
 	<ItemGroup>
 		<PackageReference Include="Microsoft.Maui.Controls" Version="11.0.10" />
 		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.12" Condition="'$(Configuration)' == 'Debug'" />
-		<PackageReference Include="QRCoder" Version="1.9.0" />
-		<PackageReference Include="ZXing.Net" Version="0.16.11" />
 	</ItemGroup>
 
 	<Target Name="ValidateDistributionChannel" BeforeTargets="BeforeBuild;_GenerateAndroidAssetsDir">
