@@ -421,6 +421,112 @@ namespace KopolArt.Mobile.Platforms.Android
 })();
 ";
 
+#if MYKET_BUILD
+        private const string StoreLinkRewriteScript = @"
+(function() {
+    function replaceStoreWords(text) {
+        if (!text) return text;
+        return text
+            .replace(/کافه\s*بازار/g, 'مایکت')
+            .replace(/بازار/g, 'مایکت');
+    }
+
+    function rewriteStoreLinks() {
+        try {
+            var anchors = document.querySelectorAll('a[href*=""cafebazaar.ir/app/ir.kopolart.app""], a[href^=""bazaar://""]');
+            for (var i = 0; i < anchors.length; i++) {
+                var a = anchors[i];
+                a.setAttribute('href', 'https://myket.ir/app/ir.kopolart.app');
+                if (a.getAttribute('data-track-id')) {
+                    a.setAttribute('data-track-id', 'myket');
+                }
+                if (a.title) {
+                    a.title = replaceStoreWords(a.title);
+                }
+                var aria = a.getAttribute('aria-label');
+                if (aria) {
+                    a.setAttribute('aria-label', replaceStoreWords(aria));
+                }
+                var walker = document.createTreeWalker(a, NodeFilter.SHOW_TEXT, null, false);
+                var node;
+                while ((node = walker.nextNode())) {
+                    if (node.nodeValue && (node.nodeValue.indexOf('بازار') !== -1)) {
+                        node.nodeValue = replaceStoreWords(node.nodeValue);
+                    }
+                }
+            }
+        } catch(e) {}
+    }
+
+    rewriteStoreLinks();
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', rewriteStoreLinks, { once: true });
+    }
+    if (!window.__kopolartStoreLinkObserverInstalled) {
+        window.__kopolartStoreLinkObserverInstalled = true;
+        try {
+            var target = document.body || document.documentElement;
+            if (target) {
+                var observer = new MutationObserver(rewriteStoreLinks);
+                observer.observe(target, { childList: true, subtree: true });
+            }
+        } catch(e) {}
+    }
+})();
+";
+#elif BAZAAR_BUILD
+        private const string StoreLinkRewriteScript = @"
+(function() {
+    function replaceStoreWords(text) {
+        if (!text) return text;
+        return text.replace(/مایکت/g, 'کافه بازار');
+    }
+
+    function rewriteStoreLinks() {
+        try {
+            var anchors = document.querySelectorAll('a[href*=""myket.ir/app/ir.kopolart.app""], a[href^=""myket://""]');
+            for (var i = 0; i < anchors.length; i++) {
+                var a = anchors[i];
+                a.setAttribute('href', 'https://cafebazaar.ir/app/ir.kopolart.app');
+                if (a.getAttribute('data-track-id')) {
+                    a.setAttribute('data-track-id', 'bazzar');
+                }
+                if (a.title) {
+                    a.title = replaceStoreWords(a.title);
+                }
+                var aria = a.getAttribute('aria-label');
+                if (aria) {
+                    a.setAttribute('aria-label', replaceStoreWords(aria));
+                }
+                var walker = document.createTreeWalker(a, NodeFilter.SHOW_TEXT, null, false);
+                var node;
+                while ((node = walker.nextNode())) {
+                    if (node.nodeValue && (node.nodeValue.indexOf('مایکت') !== -1)) {
+                        node.nodeValue = replaceStoreWords(node.nodeValue);
+                    }
+                }
+            }
+        } catch(e) {}
+    }
+
+    rewriteStoreLinks();
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', rewriteStoreLinks, { once: true });
+    }
+    if (!window.__kopolartStoreLinkObserverInstalled) {
+        window.__kopolartStoreLinkObserverInstalled = true;
+        try {
+            var target = document.body || document.documentElement;
+            if (target) {
+                var observer = new MutationObserver(rewriteStoreLinks);
+                observer.observe(target, { childList: true, subtree: true });
+            }
+        } catch(e) {}
+    }
+})();
+";
+#endif
+
         private volatile string? _currentPageUrl;
 
         /// <summary>
@@ -441,6 +547,11 @@ namespace KopolArt.Mobile.Platforms.Android
             if (url.StartsWith(Constants.Urls.ShareScheme, StringComparison.OrdinalIgnoreCase))
             {
                 _ = Helpers.NavigationHelper.HandleShareActionAsync(url);
+                return true;
+            }
+
+            if (Platforms.Android.AndroidStorePageLauncher.TryHandleStoreAppUrl(url))
+            {
                 return true;
             }
 
@@ -486,6 +597,9 @@ namespace KopolArt.Mobile.Platforms.Android
                 System.Diagnostics.Debug.WriteLine($"[CustomWebViewClient] Blocked in-app navigation: {url}");
                 view?.StopLoading();
 
+                if (Platforms.Android.AndroidStorePageLauncher.TryHandleStoreAppUrl(url))
+                    return;
+
                 if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
                     return;
 
@@ -526,6 +640,7 @@ namespace KopolArt.Mobile.Platforms.Android
         {
             base.OnPageCommitVisible(view, url);
             InjectDisableSelection(view);
+            InjectStoreLinkRewrite(view);
             if (url != null && url.StartsWith("file://", StringComparison.OrdinalIgnoreCase))
             {
                 InjectOfflineFontStyles(view);
@@ -543,6 +658,7 @@ namespace KopolArt.Mobile.Platforms.Android
                 NavigationBridge.ReportUrl(url);
             }
             InjectDisableSelection(view);
+            InjectStoreLinkRewrite(view);
             InjectThemeWatcher(view);
             InjectDoubleTapWatcher(view);
             InjectUrlWatcher(view);
@@ -680,6 +796,22 @@ namespace KopolArt.Mobile.Platforms.Android
             {
                 System.Diagnostics.Debug.WriteLine($"[CustomWebViewClient] InjectOfflineFontStyles error: {ex.Message}");
             }
+        }
+
+        private static void InjectStoreLinkRewrite(global::Android.Webkit.WebView? view)
+        {
+#if MYKET_BUILD || BAZAAR_BUILD
+            if (view == null) return;
+
+            try
+            {
+                view.EvaluateJavascript(StoreLinkRewriteScript, null);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[CustomWebViewClient] InjectStoreLinkRewrite error: {ex.Message}");
+            }
+#endif
         }
 
         private static void InjectDisableSelection(global::Android.Webkit.WebView? view)

@@ -35,13 +35,12 @@ namespace KopolArt.Mobile.Presentation
         public bool HasStorageLocation => !string.IsNullOrWhiteSpace(StorageLocationDescription);
 
         /// <summary>
-        /// True when the item is a downloaded wallpaper that may support "set as wallpaper".
-        /// The pixel dimensions are verified later by the background probe.
+        /// True when the item is a downloaded static image that supports "set as wallpaper".
         /// </summary>
         public bool IsWallpaperCandidate { get; set; }
 
         /// <summary>
-        /// True once the background probe confirmed the image is a usable portrait.
+        /// True when the item exists locally and is a supported static image.
         /// </summary>
         public bool CanSetAsWallpaper
         {

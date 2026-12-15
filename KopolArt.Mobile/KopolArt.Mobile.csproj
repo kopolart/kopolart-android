@@ -13,8 +13,8 @@
 
 		<ApplicationTitle>KopolArt</ApplicationTitle>
 		<ApplicationId>ir.kopolart.app</ApplicationId>
-		<ApplicationDisplayVersion>1.6.7</ApplicationDisplayVersion>
-		<ApplicationVersion>342</ApplicationVersion>
+		<ApplicationDisplayVersion>1.6.8</ApplicationDisplayVersion>
+		<ApplicationVersion>352</ApplicationVersion>
 
 		<!-- Android 8.0 baseline (API 26) -->
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">26.0</SupportedOSPlatformVersion>
@@ -43,9 +43,16 @@
 
 	<!-- ── Distribution channel ─────────────────────────────────────────────────
 	     Store builds (Bazaar / Myket) must NOT declare REQUEST_INSTALL_PACKAGES.
-	     Supported values: Direct (default), Bazaar, Myket. -->
+	     Supported values: Direct (default), Bazaar, Myket.
+	     Keep BaseIntermediateOutputPath at obj\ so NuGet project.assets.json is shared,
+	     while isolating IntermediateOutputPath and BaseOutputPath for store builds so
+	     incremental artifacts never leak across channels. -->
 	<PropertyGroup>
 		<Distribution Condition="'$(Distribution)' == ''">Direct</Distribution>
+	</PropertyGroup>
+	<PropertyGroup Condition="'$(Distribution)' == 'Bazaar' or '$(Distribution)' == 'Myket'">
+		<BaseOutputPath>bin\$(Distribution)\</BaseOutputPath>
+		<IntermediateOutputPath>obj\$(Distribution)\$(Configuration)\</IntermediateOutputPath>
 	</PropertyGroup>
 	<PropertyGroup Condition="'$(Distribution)' == 'Bazaar'">
 		<DefineConstants>$(DefineConstants);STORE_BUILD;BAZAAR_BUILD</DefineConstants>
@@ -142,8 +149,8 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Include="Microsoft.Maui.Controls" Version="11.0.10" />
-		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.12" Condition="'$(Configuration)' == 'Debug'" />
+		<PackageReference Include="Microsoft.Maui.Controls" Version="11.0.20" />
+		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="11.0.1" Condition="'$(Configuration)' == 'Debug'" />
 	</ItemGroup>
 
 	<Target Name="ValidateDistributionChannel" BeforeTargets="BeforeBuild;_GenerateAndroidAssetsDir">

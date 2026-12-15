@@ -344,7 +344,7 @@
                                     </Grid>
                                 </Border>
 
-                                <!-- Wallpaper Action: only for downloaded wallpaper images verified as usable portraits -->
+                                <!-- Wallpaper Action: available for downloaded static images -->
                                 <Grid Grid.Row="3"
                                       ColumnDefinitions="*,Auto"
                                       ColumnSpacing="8"

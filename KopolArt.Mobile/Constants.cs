@@ -21,6 +21,7 @@
             public const string ColorPalettes = "https://kopolart.ir/color-palettes";
             public const string Posts = "https://kopolart.ir/posts";
             public const string Wallpapers = "https://kopolart.ir/wallpapers";
+            public const string Fonts = "https://kopolart.ir/fonts";
             public const string Tools = "https://kopolart.ir/tools";
 
             public const string PostsSearch = "https://kopolart.ir/posts/search";
@@ -41,17 +42,25 @@
 
         public static class Network
         {
+#if BAZAAR_BUILD
+            private const string DistributionUserAgentTag = " (Bazaar)";
+#elif MYKET_BUILD
+            private const string DistributionUserAgentTag = " (Myket)";
+#else
+            private const string DistributionUserAgentTag = "";
+#endif
+
             public static string AppUserAgent
             {
                 get
                 {
                     try
                     {
-                        return $"KopolArtMobile/{AppInfo.Current.VersionString}";
+                        return $"KopolArtMobile/{AppInfo.Current.VersionString}{DistributionUserAgentTag}";
                     }
                     catch
                     {
-                        return "KopolArtMobile/1.0.0";
+                        return $"KopolArtMobile/1.0.0{DistributionUserAgentTag}";
                     }
                 }
             }
@@ -59,7 +68,16 @@
 
         public static class Keys
         {
-            public static readonly string UserAgentSuffix = $" KopolArtMobile/{AppInfo.Current.VersionString}";
+            public static readonly string UserAgentSuffix = $" KopolArtMobile/{AppInfo.Current.VersionString}{NetworkUserAgentTag}";
+
+            private static string NetworkUserAgentTag =>
+#if BAZAAR_BUILD
+                " (Bazaar)";
+#elif MYKET_BUILD
+                " (Myket)";
+#else
+                "";
+#endif
             public const string SocialPromoLastShown = "SocialPromoLastShown";
             public const string AppUpdateLastReminded = "AppUpdateLastReminded";
             public const string AppThemeMode = "AppThemeMode";

@@ -183,6 +183,17 @@ namespace KopolArt.Mobile.Platforms.Android
             }
         }
 
+        public static bool IsIconFont(string? fontFamily)
+        {
+            if (string.IsNullOrWhiteSpace(fontFamily)) return false;
+
+            // Exact matches only: a substring test on "kopol" would also swallow the
+            // KopolFont* text aliases and hand every label the glyph-only icon font.
+            return fontFamily.Equals(Constants.Fonts.KopolArtFaAlias, StringComparison.OrdinalIgnoreCase) ||
+                   fontFamily.Equals(Constants.Fonts.KopolArtFaFont, StringComparison.OrdinalIgnoreCase) ||
+                   fontFamily.Equals("kopolart-fa", StringComparison.OrdinalIgnoreCase);
+        }
+
         public static Typeface? GetTypeface(string? fontFamily, FontAttributes attributes = FontAttributes.None)
         {
             if (!_initialized)
@@ -197,11 +208,7 @@ namespace KopolArt.Mobile.Platforms.Android
             }
 
             // 1. Icon font check (Priority 1: must never resolve to text font).
-            // Exact matches only: a substring test on "kopol" would also swallow the
-            // KopolFont* text aliases and hand every label the glyph-only icon font.
-            if (fontFamily.Equals(Constants.Fonts.KopolArtFaAlias, StringComparison.OrdinalIgnoreCase) ||
-                fontFamily.Equals(Constants.Fonts.KopolArtFaFont, StringComparison.OrdinalIgnoreCase) ||
-                fontFamily.Equals("kopolart-fa", StringComparison.OrdinalIgnoreCase))
+            if (IsIconFont(fontFamily))
             {
                 return _kopolArtFa;
             }

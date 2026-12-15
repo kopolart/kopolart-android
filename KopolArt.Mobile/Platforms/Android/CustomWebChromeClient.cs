@@ -299,6 +299,11 @@ namespace KopolArt.Mobile.Platforms.Android
                 return true;
             }
 
+            if (AndroidStorePageLauncher.TryHandleStoreAppUrl(url))
+            {
+                return true;
+            }
+
             if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
             {
                 return false;

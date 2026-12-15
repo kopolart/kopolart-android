@@ -4,13 +4,12 @@
 
       <AndroidManifest>Platforms\Android\AndroidManifest.Direct.xml</AndroidManifest>
 
-  whenever -p:Distribution is not "Bazaar". A single shared manifest cannot express the
-  difference: android.permission.REQUEST_INSTALL_PACKAGES must be present for the in-app
-  updater but absent for Cafe Bazaar, and .NET Android's Release build uses the trimmable
-  type-map pipeline, which does not support AndroidManifestOverlay.
+  when -p:Distribution=Direct (the default). Store builds use AndroidManifest.Bazaar.xml
+  or AndroidManifest.Myket.xml without REQUEST_INSTALL_PACKAGES, because store builds
+  must hand updates over to the store client instead of installing APKs directly.
 
-  KEEP IN SYNC WITH Platforms/Android/AndroidManifest.xml except for the
-  REQUEST_INSTALL_PACKAGES permission below.
+  KEEP IN SYNC WITH AndroidManifest.Bazaar.xml and AndroidManifest.Myket.xml except
+  for the REQUEST_INSTALL_PACKAGES permission and store <queries> entries.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
           android:installLocation="internalOnly">

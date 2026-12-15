@@ -1,5 +1,4 @@
-﻿using System.Collections.Concurrent;
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Windows.Input;
 using KopolArt.Mobile.Helpers;
 using KopolArt.Mobile.Models;
@@ -10,14 +9,11 @@ namespace KopolArt.Mobile.ViewModels
 {
     public class DownloadHistoryViewModel : FilterableListViewModelBase
     {
-        private const int WallpaperProbeConcurrency = 3;
-
         private readonly IDownloadHistoryService _downloadHistoryService;
         private readonly ICustomAlertService _customAlertService;
         private readonly IDownloadService _downloadService;
         private readonly IWallpaperService _wallpaperService;
         private readonly IWallpaperPlaylistService? _wallpaperPlaylistService;
-        private readonly ConcurrentDictionary<string, bool> _wallpaperEligibility = new(StringComparer.Ordinal);
         private DownloadSortOrder _currentSort = DownloadSortOrder.Newest;
         private string _totalDownloadCount = "...";
         private string _totalDownloadVolume = "...";
@@ -170,11 +166,11 @@ namespace KopolArt.Mobile.ViewModels
                 {
                     bool exists = _downloadHistoryService.DoesLocalFileExist(item);
                     var cat = CategoryBadgeHelper.GetDownloadCategory(item.DownloadUrl, item.FileName);
-                    bool isWallpaperCandidate = WallpaperEligibility.IsWallpaperCandidate(
-                        item.DownloadUrl,
+                    bool canSetWallpaper = WallpaperEligibility.IsWallpaperCandidate(
                         item.FileName,
                         item.MimeType,
-                        exists);
+                        exists,
+                        item.LocalFilePath);
 
                     displayItems.Add(new DownloadDisplayItem
                     {
@@ -194,10 +190,8 @@ namespace KopolArt.Mobile.ViewModels
                         BadgeBackgroundColor = CategoryBadgeHelper.GetBadgeBackgroundColor(cat, isDark),
                         BadgeBorderColor = CategoryBadgeHelper.GetBadgeBorderColor(cat, isDark),
                         StorageLocationDescription = _downloadHistoryService.ResolveDisplayPath(item.LocalFilePath, item.FileName),
-                        IsWallpaperCandidate = isWallpaperCandidate,
-                        CanSetAsWallpaper = isWallpaperCandidate
-                            && _wallpaperEligibility.TryGetValue(item.Id, out bool canSetWallpaper)
-                            && canSetWallpaper,
+                        IsWallpaperCandidate = canSetWallpaper,
+                        CanSetAsWallpaper = canSetWallpaper,
                         IsInWallpaperPlaylist = !string.IsNullOrWhiteSpace(item.LocalFilePath)
                             && playlistPaths.Contains(item.LocalFilePath)
                     });
@@ -211,60 +205,7 @@ namespace KopolArt.Mobile.ViewModels
                     (title, icon, groupItems) => new DownloadDateGroup(title, icon, groupItems));
 
                 IsEmpty = DownloadGroups.Count == 0;
-
-                _ = ProbeWallpaperCandidatesAsync(displayItems);
             });
-        }
-
-        /// <summary>
-        /// Reads image bounds for wallpaper candidates off the UI thread (max 3 at a time)
-        /// and reveals the "set as wallpaper" action only for usable portrait images.
-        /// </summary>
-        private async Task ProbeWallpaperCandidatesAsync(IReadOnlyList<DownloadDisplayItem> items)
-        {
-            var pending = items
-                .Where(item => item.IsWallpaperCandidate && _wallpaperEligibility.TryAdd(item.Id, false))
-                .ToList();
-
-            if (pending.Count == 0)
-                return;
-
-            using var gate = new SemaphoreSlim(WallpaperProbeConcurrency);
-            var probes = pending.Select(async item =>
-            {
-                await gate.WaitAsync().ConfigureAwait(false);
-                try
-                {
-                    var info = await _wallpaperService.InspectAsync(item.LocalFilePath).ConfigureAwait(false);
-                    bool eligible = WallpaperEligibility.IsUsablePortrait(info);
-                    _wallpaperEligibility[item.Id] = eligible;
-
-                    if (eligible)
-                        MainThread.BeginInvokeOnMainThread(() => ApplyWallpaperEligibility(item.Id));
-                }
-                catch (Exception ex)
-                {
-                    System.Diagnostics.Debug.WriteLine($"[DownloadHistoryViewModel] Wallpaper probe failed: {ex.Message}");
-                }
-                finally
-                {
-                    gate.Release();
-                }
-            });
-
-            await Task.WhenAll(probes);
-        }
-
-        private void ApplyWallpaperEligibility(string itemId)
-        {
-            foreach (var group in DownloadGroups)
-            {
-                foreach (var item in group)
-                {
-                    if (item.Id == itemId)
-                        item.CanSetAsWallpaper = true;
-                }
-            }
         }
 
         private async Task TogglePlaylistAsync(DownloadDisplayItem? item)

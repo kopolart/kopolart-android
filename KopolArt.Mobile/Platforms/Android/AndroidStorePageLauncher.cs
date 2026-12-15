@@ -29,6 +29,36 @@ namespace KopolArt.Mobile.Platforms.Android
             return webPage;
         }
 
+        public static bool TryHandleStoreAppUrl(string? url)
+        {
+#if STORE_BUILD
+            if (string.IsNullOrWhiteSpace(url))
+                return false;
+
+            var profile = StoreProfile.Current;
+            if (profile == null)
+                return false;
+
+            if (url.StartsWith("bazaar://", StringComparison.OrdinalIgnoreCase) ||
+                url.StartsWith("myket://", StringComparison.OrdinalIgnoreCase))
+            {
+                TryOpenAppPage(profile);
+                return true;
+            }
+
+            if (Uri.TryCreate(url, UriKind.Absolute, out var uri) &&
+                ((uri.Host.Contains("cafebazaar.ir", StringComparison.OrdinalIgnoreCase) &&
+                  uri.AbsolutePath.Contains("ir.kopolart.app", StringComparison.OrdinalIgnoreCase)) ||
+                 (uri.Host.Contains("myket.ir", StringComparison.OrdinalIgnoreCase) &&
+                  uri.AbsolutePath.Contains("ir.kopolart.app", StringComparison.OrdinalIgnoreCase))))
+            {
+                TryOpenAppPage(profile);
+                return true;
+            }
+#endif
+            return false;
+        }
+
         public static bool TryOpenAppPage(StoreProfile profile)
         {
             var context = global::Android.App.Application.Context;

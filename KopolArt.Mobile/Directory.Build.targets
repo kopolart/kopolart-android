@@ -24,4 +24,19 @@
 		</PropertyGroup>
 		<Message Importance="high" Text="[Manifest] Selected $(AndroidManifest) for Distribution=$(Distribution)" />
 	</Target>
+
+	<Target Name="_VerifyDistributionManifest"
+	        AfterTargets="_ManifestMerger"
+	        Condition="Exists('$(IntermediateOutputPath)android\AndroidManifest.xml')">
+		<PropertyGroup>
+			<_MergedManifestText>$([System.IO.File]::ReadAllText('$(IntermediateOutputPath)android\AndroidManifest.xml'))</_MergedManifestText>
+		</PropertyGroup>
+		<Error Condition="'$(Distribution)' == 'Bazaar' and (!$(_MergedManifestText.Contains('com.farsitel.bazaar')) or $(_MergedManifestText.Contains('ir.mservices.market')) or $(_MergedManifestText.Contains('REQUEST_INSTALL_PACKAGES')))"
+		       Text="[ManifestCheck] Distribution=Bazaar merged manifest verification failed." />
+		<Error Condition="'$(Distribution)' == 'Myket' and (!$(_MergedManifestText.Contains('ir.mservices.market')) or $(_MergedManifestText.Contains('com.farsitel.bazaar')) or $(_MergedManifestText.Contains('REQUEST_INSTALL_PACKAGES')))"
+		       Text="[ManifestCheck] Distribution=Myket merged manifest verification failed." />
+		<Error Condition="('$(Distribution)' == 'Direct' or '$(Distribution)' == '') and (!$(_MergedManifestText.Contains('REQUEST_INSTALL_PACKAGES')) or $(_MergedManifestText.Contains('com.farsitel.bazaar')) or $(_MergedManifestText.Contains('ir.mservices.market')))"
+		       Text="[ManifestCheck] Distribution=Direct merged manifest verification failed." />
+		<Message Importance="high" Text="[ManifestCheck] Verified merged manifest for Distribution=$(Distribution)" />
+	</Target>
 </Project>

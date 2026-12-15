@@ -1105,6 +1105,30 @@ namespace KopolArt.Mobile.ViewModels
 
             toolsItem.OpenCommand = new Command(async () => await NavigateToBrowserAsync(toolsItem.Url));
 
+            var fontsItem = new DashboardCategoryItem
+            {
+                Title = "فونت‌ها",
+
+                Url = Constants.Urls.Fonts,
+
+                IconGlyph = KopolArtFaIcons.Edit,
+
+                AccentColorLight = CategoryPalette.Fonts.AccentLight,
+
+                AccentColorDark = CategoryPalette.Fonts.AccentDark,
+
+                BadgeBgLight = CategoryPalette.Fonts.BadgeBackgroundLight,
+
+                BadgeBgDark = CategoryPalette.Fonts.BadgeBackgroundDark,
+
+                BorderLight = CategoryPalette.Fonts.BorderLight,
+
+                BorderDark = CategoryPalette.Fonts.BorderDark
+
+            };
+
+            fontsItem.OpenCommand = new Command(async () => await NavigateToBrowserAsync(fontsItem.Url));
+
             QuickCategories.Add(palettesItem);
 
             QuickCategories.Add(wallpapersItem);
@@ -1113,9 +1137,11 @@ namespace KopolArt.Mobile.ViewModels
 
             QuickCategories.Add(colorsItem);
 
+            QuickCategories.Add(fontsItem);
+
             QuickCategories.Add(toolsItem);
 
-            // 2 Slides: Slide 1 with 3 items (1: پالت‌ها, 2: والپیپرها, 3: نگاره‌ها), Slide 2 with 2 items (1: رنگ‌ها, 2: ابزارها)
+            // 2 Slides: Slide 1 with 3 items (1: پالت‌ها, 2: والپیپرها, 3: نگاره‌ها), Slide 2 with 3 items (1: رنگ‌ها, 2: فونت‌ها, 3: ابزارها)
 
             CategorySlides.Add(new DashboardCategorySlide
             {
@@ -1125,7 +1151,7 @@ namespace KopolArt.Mobile.ViewModels
 
             CategorySlides.Add(new DashboardCategorySlide
             {
-                Items = [colorsItem, toolsItem]
+                Items = [colorsItem, fontsItem, toolsItem]
 
             });
 

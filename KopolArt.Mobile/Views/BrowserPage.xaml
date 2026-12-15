@@ -220,12 +220,7 @@
                 <Entry Grid.Column="1"
                        x:Name="FindQueryEntry"
                        Placeholder="جستجو در متن صفحه..."
-                       FontFamily="KopolFontMedium"
-                       FontSize="13"
-                       TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}"
-                       PlaceholderColor="{AppThemeBinding Light={StaticResource TextMutedLight}, Dark={StaticResource TextMutedDark}}"
-                       ClearButtonVisibility="WhileEditing"
-                       VerticalOptions="Center"
+                       Style="{StaticResource SearchEntryStyle}"
                        TextChanged="OnFindQueryTextChanged"
                        Completed="OnFindQueryCompleted" />
 

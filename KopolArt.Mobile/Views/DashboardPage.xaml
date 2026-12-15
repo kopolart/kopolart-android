@@ -133,7 +133,7 @@
                         </Border>
                     </Grid>
                 </Border>
-                <!-- 2.1. Categories Quick Hub (2 Slides: 3 items in first slide, remaining 2 items in second slide) -->
+                <!-- 2.1. Categories Quick Hub (2 Slides: 3 items in first slide, 3 items in second slide) -->
                 <VerticalStackLayout Spacing="8">
                     <Label
                 Text="دسترسی سریع به بخش‌ها"

@@ -32,6 +32,7 @@ namespace KopolArt.Mobile.Helpers
         public static readonly CategoryPalette Palettes = new("#0D9488", "#2DD4BF", "#1A0D9488", "#302DD4BF", "#330D9488", "#552DD4BF");
         public static readonly CategoryPalette Posts = new("#249CF0", "#60A5FA", "#1A249CF0", "#3060A5FA", "#33249CF0", "#5560A5FA");
         public static readonly CategoryPalette Wallpapers = new("#9333EA", "#C084FC", "#1A9333EA", "#30C084FC", "#339333EA", "#55C084FC");
+        public static readonly CategoryPalette Fonts = new("#E11D48", "#FB7185", "#1AE11D48", "#30FB7185", "#33E11D48", "#55FB7185");
         public static readonly CategoryPalette Tools = new("#059669", "#34D399", "#1A059669", "#3034D399", "#33059669", "#5534D399");
     }
 }

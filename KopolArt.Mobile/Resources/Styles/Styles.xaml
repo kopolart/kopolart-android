@@ -120,6 +120,15 @@
         <Setter Property="Color" Value="{StaticResource BrandPrimary}" />
     </Style>
 
+    <Style TargetType="Entry">
+        <Setter Property="BackgroundColor" Value="Transparent" />
+        <Setter Property="FontFamily" Value="KopolFontMedium" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+        <Setter Property="PlaceholderColor" Value="{AppThemeBinding Light={StaticResource TextMutedLight}, Dark={StaticResource TextMutedDark}}" />
+        <Setter Property="VerticalOptions" Value="Center" />
+    </Style>
+
     <!-- Luxury Card Style -->
     <Style x:Key="LuxuryCardStyle" TargetType="Border">
         <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource CardBackgroundLight}, Dark={StaticResource CardBackgroundDark}}" />
@@ -215,6 +224,7 @@
     <!-- Search & Filter Styles -->
     <Style x:Key="SearchCardStyle" TargetType="Border" BasedOn="{StaticResource LuxuryCardStyle}">
         <Setter Property="Padding" Value="12,4" />
+        <Setter Property="MinimumHeightRequest" Value="46" />
     </Style>
 
     <Style x:Key="SearchIconStyle" TargetType="Label">
@@ -226,6 +236,7 @@
     </Style>
 
     <Style x:Key="SearchEntryStyle" TargetType="Entry">
+        <Setter Property="BackgroundColor" Value="Transparent" />
         <Setter Property="FontFamily" Value="KopolFontMedium" />
         <Setter Property="FontSize" Value="13" />
         <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
