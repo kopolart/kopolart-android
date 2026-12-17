@@ -22,6 +22,7 @@ namespace KopolArt.Mobile.Platforms.Android.Extensions
             services.AddSingleton<IDownloadService, AndroidDownloadService>();
             services.AddSingleton<IHomeScreenService, AndroidHomeScreenService>();
             services.AddSingleton<IWallpaperService, AndroidWallpaperService>();
+            services.AddSingleton<ICompanionAppLauncher, AndroidCompanionAppLauncher>();
 
             return services;
         }

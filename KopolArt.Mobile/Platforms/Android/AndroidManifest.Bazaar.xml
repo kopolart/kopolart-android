@@ -28,8 +28,9 @@
 
 	<!-- Queries for intent package visibility (Android 11+) -->
 	<queries>
-		<!-- Cafe Bazaar client only -->
+		<!-- Cafe Bazaar client & companion RangArt app -->
 		<package android:name="com.farsitel.bazaar" />
+		<package android:name="ir.kopolart.color" />
 		<intent>
 			<action android:name="android.intent.action.SENDTO" />
 			<data android:scheme="mailto" />

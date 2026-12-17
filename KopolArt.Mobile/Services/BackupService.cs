@@ -65,7 +65,10 @@ public class BackupService(
 						WidgetOpacity = settings.WidgetOpacity,
 						NotifyNewContent = settings.NotifyNewContent,
 						HasHandledStoreRatingPrompt = settings.HasHandledStoreRatingPrompt,
-						AppLaunchCount = settings.AppLaunchCount
+						AppLaunchCount = settings.AppLaunchCount,
+						ShowCompanionAppPromo = settings.ShowCompanionAppPromo,
+						CompanionAppPromoFirstSeenUtc = settings.CompanionAppPromoFirstSeenUtc,
+						CompanionAppPromoLastShownUtc = settings.CompanionAppPromoLastShownUtc
 					},
 					Bookmarks = bookmarks,
 					History = history,
@@ -170,6 +173,9 @@ public class BackupService(
 				settingsService.Settings.NotifyNewContent = backup.Data.Settings.NotifyNewContent;
 				settingsService.Settings.HasHandledStoreRatingPrompt = backup.Data.Settings.HasHandledStoreRatingPrompt;
 				settingsService.Settings.AppLaunchCount = backup.Data.Settings.AppLaunchCount;
+				settingsService.Settings.ShowCompanionAppPromo = backup.Data.Settings.ShowCompanionAppPromo;
+				settingsService.Settings.CompanionAppPromoFirstSeenUtc = backup.Data.Settings.CompanionAppPromoFirstSeenUtc;
+				settingsService.Settings.CompanionAppPromoLastShownUtc = backup.Data.Settings.CompanionAppPromoLastShownUtc;
 
 				if (HasPersistedWritePermission(backup.Data.Settings.CustomDownloadFolderUri))
 				{

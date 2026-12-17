@@ -78,6 +78,7 @@ namespace KopolArt.Mobile.Views
             base.OnAppearing();
             _viewModel.AttachDashboardEvents();
             _viewModel.RefreshDashboardInfo();
+            _viewModel.RefreshCompanionAppStatus();
             BottomNavBar?.Refresh();
             ScrollRecentSearchesToStart();
             TriggerOnlineUsersPulse();
@@ -197,7 +198,10 @@ namespace KopolArt.Mobile.Views
                     LoadingOverlay.IsVisible = false;
                     LoadingOverlay.Opacity = 0;
                 }
-                await _viewModel.CheckAndShowPostUpdateMessageAsync();
+                if (await _viewModel.CheckAndShowPostUpdateMessageAsync())
+                {
+                    _viewModel.CompanionAppService?.MarkStartupSessionHandled();
+                }
                 return;
             }
 
@@ -212,7 +216,10 @@ namespace KopolArt.Mobile.Views
                 }
 
                 _viewModel.OpenBrowserCommand.Execute(null);
-                await _viewModel.CheckAndShowPostUpdateMessageAsync();
+                if (await _viewModel.CheckAndShowPostUpdateMessageAsync())
+                {
+                    _viewModel.CompanionAppService?.MarkStartupSessionHandled();
+                }
                 return;
             }
 
@@ -232,25 +239,62 @@ namespace KopolArt.Mobile.Views
                     _ = AnimateWelcomeLabelAsync();
                 }
 
-                await _viewModel.CheckAndShowPostUpdateMessageAsync();
-                _ = TryPromptStoreRatingAsync();
+                bool showedPostUpdate = await _viewModel.CheckAndShowPostUpdateMessageAsync();
+                if (showedPostUpdate)
+                {
+                    _viewModel.CompanionAppService?.MarkStartupSessionHandled();
+                    return;
+                }
+
+                bool showedRating = await TryPromptStoreRatingAsync();
+                if (showedRating)
+                {
+                    _viewModel.CompanionAppService?.MarkStartupSessionHandled();
+                    return;
+                }
+
+                await TryShowStartupCompanionPromoAsync();
             }
         }
 
-        private static async Task TryPromptStoreRatingAsync()
+        private async Task TryShowStartupCompanionPromoAsync()
+        {
+            try
+            {
+                var companionService = _viewModel.CompanionAppService;
+                if (companionService == null)
+                    return;
+
+                if (await companionService.ShouldShowStartupPromoAsync())
+                {
+                    await companionService.MarkPromoShownAsync();
+                    MainThread.BeginInvokeOnMainThread(() =>
+                    {
+                        CompanionAppPromoOverlay?.Show(companionService);
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[DashboardPage] Companion promo error: {ex.Message}");
+            }
+        }
+
+        private static async Task<bool> TryPromptStoreRatingAsync()
         {
             try
             {
                 var ratingService = IPlatformApplication.Current?.Services.GetService<Services.IStoreRatingService>();
                 if (ratingService != null)
                 {
-                    await ratingService.TryPromptIfEligibleAsync();
+                    return await ratingService.TryPromptIfEligibleAsync();
                 }
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[DashboardPage] Store rating prompt error: {ex.Message}");
             }
+            return false;
         }
 
         private async Task<bool> CheckAndNavigatePendingIntentAsync()
@@ -327,6 +371,12 @@ namespace KopolArt.Mobile.Views
 
         protected override bool OnBackButtonPressed()
         {
+            if (CompanionAppPromoOverlay != null && CompanionAppPromoOverlay.IsVisible)
+            {
+                CompanionAppPromoOverlay.Hide();
+                return true;
+            }
+
             // Double-press back to exit on Dashboard
             if ((DateTime.Now - _lastBackPress).TotalSeconds < 2)
             {

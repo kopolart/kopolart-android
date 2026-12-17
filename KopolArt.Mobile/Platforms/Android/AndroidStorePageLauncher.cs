@@ -66,9 +66,19 @@ namespace KopolArt.Mobile.Platforms.Android
             if (string.IsNullOrWhiteSpace(packageName))
                 return false;
 
+            return TryOpenAppPageForPackage(profile, packageName);
+        }
+
+        public static bool TryOpenAppPageForPackage(StoreProfile profile, string targetPackageName)
+        {
+            if (string.IsNullOrWhiteSpace(targetPackageName))
+                return false;
+
+            var context = global::Android.App.Application.Context;
+
             var deepLink = new Intent(
                 Intent.ActionView,
-                global::Android.Net.Uri.Parse(string.Format(profile.DetailsDeepLinkFormat, packageName)));
+                global::Android.Net.Uri.Parse(string.Format(profile.DetailsDeepLinkFormat, targetPackageName)));
             deepLink.SetPackage(profile.StorePackageName);
             deepLink.AddFlags(ActivityFlags.NewTask);
 
@@ -77,10 +87,27 @@ namespace KopolArt.Mobile.Platforms.Android
 
             var webPage = new Intent(
                 Intent.ActionView,
-                global::Android.Net.Uri.Parse(string.Format(profile.WebFallbackUrlFormat, packageName)));
+                global::Android.Net.Uri.Parse(string.Format(profile.WebFallbackUrlFormat, targetPackageName)));
             webPage.AddFlags(ActivityFlags.NewTask);
 
             return TryStart(context, webPage);
+        }
+
+        public static bool IsPackageInstalled(string targetPackage)
+            => IsPackageInstalled(global::Android.App.Application.Context, targetPackage);
+
+        public static bool TryLaunchPackage(string targetPackage)
+        {
+            if (string.IsNullOrWhiteSpace(targetPackage))
+                return false;
+
+            var context = global::Android.App.Application.Context;
+            var launchIntent = context.PackageManager?.GetLaunchIntentForPackage(targetPackage);
+            if (launchIntent == null)
+                return false;
+
+            launchIntent.AddFlags(ActivityFlags.NewTask);
+            return TryStart(context, launchIntent);
         }
 
         public static bool TryOpenRateAndReviewPage(StoreProfile profile)

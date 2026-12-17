@@ -3,17 +3,10 @@ using KopolArt.Mobile.Views;
 
 namespace KopolArt.Mobile.Services
 {
-    public class BottomNavigationService : IBottomNavigationService
+    public class BottomNavigationService(ISettingsService settingsService, IUserService userService)
+        : IBottomNavigationService
     {
-        private readonly ISettingsService _settingsService;
-        private readonly IUserService _userService;
         private bool _isNavigating;
-
-        public BottomNavigationService(ISettingsService settingsService, IUserService userService)
-        {
-            _settingsService = settingsService;
-            _userService = userService;
-        }
 
         public async Task NavigateToTabAsync(BottomNavTab targetTab, BottomNavTab currentTab)
         {
@@ -38,7 +31,7 @@ namespace KopolArt.Mobile.Services
                         break;
 
                     case BottomNavTab.Account:
-                        var currentUser = _userService.GetCurrentUser();
+                        var currentUser = userService.GetCurrentUser();
                         if (currentUser != null && currentUser.UserId > 0)
                         {
                             await NavigateToBrowserAsync($"{Constants.Urls.UserProfileBase}{currentUser.UserId}");
@@ -73,13 +66,13 @@ namespace KopolArt.Mobile.Services
 
             if (string.IsNullOrWhiteSpace(urlToLoad))
             {
-                if (!string.IsNullOrWhiteSpace(_settingsService.SessionLastVisitedUrl))
+                if (!string.IsNullOrWhiteSpace(settingsService.SessionLastVisitedUrl))
                 {
-                    urlToLoad = _settingsService.SessionLastVisitedUrl;
+                    urlToLoad = settingsService.SessionLastVisitedUrl;
                 }
-                else if (_settingsService.Settings.RestoreLastPageAtStartup && !string.IsNullOrWhiteSpace(_settingsService.Settings.LastVisitedUrl))
+                else if (settingsService.Settings.RestoreLastPageAtStartup && !string.IsNullOrWhiteSpace(settingsService.Settings.LastVisitedUrl))
                 {
-                    urlToLoad = _settingsService.Settings.LastVisitedUrl;
+                    urlToLoad = settingsService.Settings.LastVisitedUrl;
                 }
                 else
                 {

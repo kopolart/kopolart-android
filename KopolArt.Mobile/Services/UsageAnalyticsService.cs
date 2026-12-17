@@ -4,21 +4,14 @@ using KopolArt.Mobile.Models;
 
 namespace KopolArt.Mobile.Services
 {
-    public class UsageAnalyticsService : IUsageAnalyticsService
+    public class UsageAnalyticsService(IUsageTrackerService usageTrackerService) : IUsageAnalyticsService
     {
         private const double MaxBarHeightDp = 120.0;
         private const double MinBarHeightDp = 6.0;
 
-        private readonly IUsageTrackerService _usageTrackerService;
-
-        public UsageAnalyticsService(IUsageTrackerService usageTrackerService)
-        {
-            _usageTrackerService = usageTrackerService;
-        }
-
         public async Task<UsageAnalyticsSummary> BuildAnalyticsAsync(int daysCount)
         {
-            var sessions = await _usageTrackerService.GetUsageSessionsAsync();
+            var sessions = await usageTrackerService.GetUsageSessionsAsync();
             var today = DateTime.Today;
             var persianCal = new PersianCalendar();
 

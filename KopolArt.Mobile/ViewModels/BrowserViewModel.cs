@@ -17,6 +17,7 @@ namespace KopolArt.Mobile.ViewModels
         private readonly ICustomAlertService _customAlertService;
         private readonly IUserService _userService;
         private readonly IOfflinePageService? _offlinePageService;
+        private readonly ICompanionAppService? _companionAppService;
         private CancellationTokenSource? _retryCts;
         private int _retryCount;
         private bool _disposed;
@@ -32,9 +33,11 @@ namespace KopolArt.Mobile.ViewModels
         public ICustomAlertService CustomAlertService => _customAlertService;
         public IUserService UserService => _userService;
         public IOfflinePageService? OfflinePageService => _offlinePageService;
+        public ICompanionAppService? CompanionAppService => _companionAppService;
 
         public event EventHandler? RequestReload;
         public event EventHandler? RequestShowPromo;
+        public event EventHandler? RequestShowCompanionPromo;
         public event EventHandler<(UpdateInfo UpdateInfo, List<UpdateRelease> Releases)>? RequestShowUpdate;
         public event EventHandler<string>? RequestShowWelcomeToast;
         public event EventHandler? RequestActivateFindInPage;
@@ -60,7 +63,8 @@ namespace KopolArt.Mobile.ViewModels
             IBookmarkService bookmarkService,
             ICustomAlertService customAlertService,
             IUserService userService,
-            IOfflinePageService? offlinePageService = null)
+            IOfflinePageService? offlinePageService = null,
+            ICompanionAppService? companionAppService = null)
         {
             _socialPromoService = socialPromoService;
             _updateService = updateService;
@@ -72,6 +76,7 @@ namespace KopolArt.Mobile.ViewModels
             _customAlertService = customAlertService;
             _userService = userService;
             _offlinePageService = offlinePageService;
+            _companionAppService = companionAppService;
 
             InitializeWelcomeInfo();
             RetryCommand = new Command(OnRetry);

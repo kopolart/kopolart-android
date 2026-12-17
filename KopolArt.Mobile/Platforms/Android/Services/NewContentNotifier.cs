@@ -12,7 +12,7 @@ namespace KopolArt.Mobile.Platforms.Android
     /// Single place where the "new post(s)" notification is built. Reused by the background job
     /// and by the hidden test action in the settings screen so both always look identical.
     /// </summary>
-    public class NewContentNotifier : INewContentNotifier
+    public class NewContentNotifier(Context context) : INewContentNotifier
     {
         public const string ChannelId = "kopolart_new_content_v2";
         public const string ChannelName = "مطالب و طرح‌های تازه کپل‌آرت";
@@ -26,12 +26,7 @@ namespace KopolArt.Mobile.Platforms.Android
         private const int RequestCodeOpenAll = 4002;
         private static readonly TimeSpan ImageTimeout = TimeSpan.FromSeconds(6);
 
-        private readonly Context _context;
-
-        public NewContentNotifier(Context context)
-        {
-            _context = context ?? throw new ArgumentNullException(nameof(context));
-        }
+        private readonly Context _context = context ?? throw new ArgumentNullException(nameof(context));
 
         public async Task<bool> ShowDigestAsync(IReadOnlyList<RssFeedItem> posts)
         {

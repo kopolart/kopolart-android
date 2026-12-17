@@ -11,6 +11,7 @@ namespace KopolArt.Mobile.ViewModels
         private readonly UpdateService _updateService;
         private readonly ICustomAlertService _customAlertService;
         private readonly IStoreRatingService? _storeRatingService;
+        private readonly ICompanionAppService? _companionAppService;
 
         private bool _isCheckingUpdate;
         public bool IsCheckingUpdate
@@ -46,11 +47,26 @@ namespace KopolArt.Mobile.ViewModels
         public string RateButtonText => _storeRatingService?.RateButtonText ?? string.Empty;
         public string RateCardSubtitle => _storeRatingService?.RateCardSubtitle ?? string.Empty;
 
-        public AboutViewModel(UpdateService updateService, ICustomAlertService customAlertService, IStoreRatingService? storeRatingService = null)
+        public string CompanionAppButtonText => _companionAppService?.ActionButtonText ?? "دریافت و نصب";
+        public string CompanionAppSubtitle => _companionAppService?.CardSubtitle ?? "رنگ‌یاب ۶۰ فریم، قطره‌چکان عکس، هارمونی و والپیپر رنگی";
+        public string CompanionAppBadgeText => _companionAppService?.IsCompanionInstalled == true ? "نصب‌شده" : "رایگان";
+        public ICommand OpenCompanionAppCommand { get; }
+
+        public AboutViewModel(UpdateService updateService, ICustomAlertService customAlertService, IStoreRatingService? storeRatingService = null, ICompanionAppService? companionAppService = null)
         {
             _updateService = updateService;
             _customAlertService = customAlertService;
             _storeRatingService = storeRatingService;
+            _companionAppService = companionAppService;
+
+            OpenCompanionAppCommand = new Command(async () =>
+            {
+                if (_companionAppService != null)
+                {
+                    await _companionAppService.OpenOrPromptInstallAsync();
+                    RefreshCompanionAppStatus();
+                }
+            });
 
             RateAppCommand = new Command(async () =>
             {
@@ -126,6 +142,13 @@ namespace KopolArt.Mobile.ViewModels
                     System.Diagnostics.Debug.WriteLine($"[AboutViewModel] Error opening CC license in browser: {ex.Message}");
                 }
             });
+        }
+
+        public void RefreshCompanionAppStatus()
+        {
+            OnPropertyChanged(nameof(CompanionAppButtonText));
+            OnPropertyChanged(nameof(CompanionAppSubtitle));
+            OnPropertyChanged(nameof(CompanionAppBadgeText));
         }
 
         private async Task CheckForUpdateAsync()

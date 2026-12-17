@@ -12,6 +12,7 @@
             public const string License = "https://kopolart.ir/license";
             public const string CcByLicense = "https://creativecommons.org/licenses/by/4.0/";
             public const string UpdateJsonUrl = "https://kopolart.ir/json/app-updates-android.json";
+            public const string RangArtDirectDownload = "https://kopolart.ir/download-app/color-android";
             public const string UserLogin = "https://kopolart.ir/login";
             public const string UserRegister = "https://kopolart.ir/register";
             public const string UserProfileBase = "https://kopolart.ir/user/";
@@ -146,6 +147,13 @@
         public static class SocialPromo
         {
             public const int IntervalDays = 5;
+        }
+
+        public static class CompanionAppPromo
+        {
+            public const string PackageName = "ir.kopolart.color";
+            public const int InitialDelayDays = 3;
+            public const int IntervalDays = 7;
         }
     }
 }

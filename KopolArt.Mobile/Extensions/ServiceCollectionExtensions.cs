@@ -23,6 +23,7 @@ namespace KopolArt.Mobile.Extensions
                 services.AddSingleton<IWelcomeTrackerService>(sp => sp.GetRequiredService<UsageTrackerService>());
 
                 services.AddSingleton<SocialPromoService>();
+                services.AddSingleton<ICompanionAppService, CompanionAppService>();
                 services.AddSingleton<UpdateService>();
                 services.AddSingleton<IStoreRatingService, StoreRatingService>();
                 services.AddSingleton<IBackupService, BackupService>();

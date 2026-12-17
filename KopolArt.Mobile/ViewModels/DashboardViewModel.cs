@@ -321,6 +321,13 @@ namespace KopolArt.Mobile.ViewModels
         private readonly IRssFeedService? _rssFeedService;
         private readonly ISearchHistoryService _searchHistoryService;
         private readonly IBottomNavigationService? _bottomNavigationService;
+        private readonly ICompanionAppService? _companionAppService;
+
+        public ICompanionAppService? CompanionAppService => _companionAppService;
+        public string CompanionAppButtonText => _companionAppService?.ActionButtonText ?? "دریافت و نصب";
+        public string CompanionAppSubtitle => _companionAppService?.CardSubtitle ?? "رنگ‌یاب ۶۰ فریم، قطره‌چکان عکس، هارمونی، کارت رنگ و والپیپر رنگی";
+        public string CompanionAppBadgeText => _companionAppService?.IsCompanionInstalled == true ? "نصب‌شده" : "رایگان";
+        public ICommand OpenCompanionAppCommand { get; }
 
         public DashboardViewModel(
 
@@ -344,7 +351,8 @@ namespace KopolArt.Mobile.ViewModels
 
             IRssFeedService? rssFeedService = null,
             ISearchHistoryService? searchHistoryService = null,
-            IBottomNavigationService? bottomNavigationService = null)
+            IBottomNavigationService? bottomNavigationService = null,
+            ICompanionAppService? companionAppService = null)
         {
             _settingsService = settingsService;
 
@@ -367,6 +375,16 @@ namespace KopolArt.Mobile.ViewModels
             _rssFeedService = rssFeedService;
             _searchHistoryService = searchHistoryService ?? new SearchHistoryService();
             _bottomNavigationService = bottomNavigationService;
+            _companionAppService = companionAppService;
+
+            OpenCompanionAppCommand = new Command(async () =>
+            {
+                if (_companionAppService != null)
+                {
+                    await _companionAppService.OpenOrPromptInstallAsync();
+                    RefreshCompanionAppStatus();
+                }
+            });
 
             OpenBrowserCommand = new Command(async () => await NavigateToBrowserAsync(null));
 
@@ -919,7 +937,14 @@ namespace KopolArt.Mobile.ViewModels
             }
         }
 
-        public async Task CheckAndShowPostUpdateMessageAsync()
+        public void RefreshCompanionAppStatus()
+        {
+            OnPropertyChanged(nameof(CompanionAppButtonText));
+            OnPropertyChanged(nameof(CompanionAppSubtitle));
+            OnPropertyChanged(nameof(CompanionAppBadgeText));
+        }
+
+        public async Task<bool> CheckAndShowPostUpdateMessageAsync()
         {
             if (_settingsService.HasJustUpdated)
             {
@@ -932,7 +957,10 @@ namespace KopolArt.Mobile.ViewModels
                     "متشکرم",
 
                     AlertType.Success);
+                return true;
             }
+
+            return false;
         }
 
         private async Task ConfirmAndExitAppAsync()

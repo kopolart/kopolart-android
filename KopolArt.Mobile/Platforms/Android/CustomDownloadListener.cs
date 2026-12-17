@@ -7,24 +7,18 @@ using KopolArt.Mobile.Services;
 
 namespace KopolArt.Mobile.Platforms.Android;
 
-public class CustomDownloadListener : Java.Lang.Object, IDownloadListener
+public class CustomDownloadListener(
+    Context context,
+    global::Android.Webkit.WebView webView,
+    IDownloadService? downloadService = null)
+    : Java.Lang.Object, IDownloadListener
 {
-    private readonly Context _context;
-    private readonly global::Android.Webkit.WebView _webView;
-    private readonly IDownloadService _downloadService;
-
-    public CustomDownloadListener(
-        Context context,
-        global::Android.Webkit.WebView webView,
-        IDownloadService? downloadService = null)
-    {
-        _context = context ?? throw new ArgumentNullException(nameof(context));
-        _webView = webView ?? throw new ArgumentNullException(nameof(webView));
-        _downloadService = downloadService
-            ?? IPlatformApplication.Current?.Services.GetService<IDownloadService>()
-            ?? Application.Current?.Handler?.MauiContext?.Services.GetService<IDownloadService>()
-            ?? throw new InvalidOperationException("IDownloadService not registered");
-    }
+    private readonly Context _context = context ?? throw new ArgumentNullException(nameof(context));
+    private readonly global::Android.Webkit.WebView _webView = webView ?? throw new ArgumentNullException(nameof(webView));
+    private readonly IDownloadService _downloadService = downloadService
+                                                         ?? IPlatformApplication.Current?.Services.GetService<IDownloadService>()
+                                                         ?? Application.Current?.Handler?.MauiContext?.Services.GetService<IDownloadService>()
+                                                         ?? throw new InvalidOperationException("IDownloadService not registered");
 
     public void OnDownloadStart(
         string? url,

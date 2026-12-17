@@ -4,11 +4,11 @@ using KopolArt.Mobile.Models;
 
 namespace KopolArt.Mobile.Presentation
 {
-    public class WallpaperPlaylistDisplayItem : INotifyPropertyChanged
+    public class WallpaperPlaylistDisplayItem(WallpaperPlaylistEntry entry) : INotifyPropertyChanged
     {
         private ImageSource? _thumbnailSource;
 
-        public WallpaperPlaylistEntry Entry { get; }
+        public WallpaperPlaylistEntry Entry { get; } = entry;
         public string Id => Entry.Id;
         public string FileName => Entry.FileName;
         public string LocalFilePath => Entry.LocalFilePath;
@@ -30,11 +30,6 @@ namespace KopolArt.Mobile.Presentation
 
         public bool HasThumbnail => _thumbnailSource != null;
         public bool ShowPlaceholder => _thumbnailSource == null;
-
-        public WallpaperPlaylistDisplayItem(WallpaperPlaylistEntry entry)
-        {
-            Entry = entry;
-        }
 
         public event PropertyChangedEventHandler? PropertyChanged;
 

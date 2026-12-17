@@ -1045,6 +1045,41 @@
 
                 </Grid>
 
+                <!-- Companion App Card (RangArt — fixed, subtle, smart install/open) -->
+                <Border Style="{StaticResource CompanionAppCardStyle}">
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding OpenCompanionAppCommand}" />
+                    </Border.GestureRecognizers>
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" VerticalOptions="Center">
+                        <Image Grid.Column="0"
+                               Source="rangart_icon.png"
+                               WidthRequest="44"
+                               HeightRequest="44"
+                               Aspect="AspectFit"
+                               VerticalOptions="Center" />
+
+                        <VerticalStackLayout Grid.Column="1" Spacing="3" VerticalOptions="Center">
+                            <HorizontalStackLayout Spacing="6" VerticalOptions="Center">
+                                <Label Text="اپلیکیشن رنگارت"
+                                       Style="{StaticResource CardRowTitleLabelStyle}" />
+                                <!-- <Border Style="{StaticResource CompanionAppBadgeBorderStyle}">
+                                    <Label Text="{Binding CompanionAppBadgeText}"
+                                           Style="{StaticResource CompanionAppBadgeLabelStyle}" />
+                                </Border> -->
+                            </HorizontalStackLayout>
+                            <Label Text="{Binding CompanionAppSubtitle}"
+                                   Style="{StaticResource CardRowSubtitleLabelStyle}"
+                                   MaxLines="2"
+                                   LineBreakMode="TailTruncation" />
+                        </VerticalStackLayout>
+
+                        <Border Grid.Column="2" Style="{StaticResource CompanionAppActionPillStyle}">
+                            <Label Text="{Binding CompanionAppButtonText}"
+                                   Style="{StaticResource CompanionAppActionPillLabelStyle}" />
+                        </Border>
+                    </Grid>
+                </Border>
+
                 <!-- Exit Button -->
                 <Button Text="خروج از برنامه"
                         Command="{Binding ExitCommand}"
@@ -1060,6 +1095,10 @@
                                     Grid.Row="1"
                                     ActiveTab="Dashboard" />
         </Grid>
+
+        <!-- Companion App 7-Day Promo Popup Overlay -->
+        <views:CompanionAppPromoPopup x:Name="CompanionAppPromoOverlay"
+                                      ZIndex="998" />
 
         <!-- Initial Startup Loading Overlay -->
         <Grid x:Name="LoadingOverlay"

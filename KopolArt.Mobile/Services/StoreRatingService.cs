@@ -2,28 +2,18 @@
 
 namespace KopolArt.Mobile.Services;
 
-public sealed class StoreRatingService : IStoreRatingService
+public sealed class StoreRatingService(
+    IAppInstaller installer,
+    ISettingsService settingsService,
+    ICustomAlertService customAlertService)
+    : IStoreRatingService
 {
-    private readonly IAppInstaller _installer;
-    private readonly ISettingsService _settingsService;
-    private readonly ICustomAlertService _customAlertService;
-
     private bool _launchRecordedThisSession;
     private bool _isShowingDialog;
 
-    public StoreRatingService(
-        IAppInstaller installer,
-        ISettingsService settingsService,
-        ICustomAlertService customAlertService)
-    {
-        _installer = installer;
-        _settingsService = settingsService;
-        _customAlertService = customAlertService;
-    }
-
-    public bool SupportsStoreRating => _installer.SupportsStoreRating && StoreProfile.Current != null;
-    public string StoreDisplayName => _installer.StoreDisplayName;
-    public string RateButtonText => _installer.RateButtonText;
+    public bool SupportsStoreRating => installer.SupportsStoreRating && StoreProfile.Current != null;
+    public string StoreDisplayName => installer.StoreDisplayName;
+    public string RateButtonText => installer.RateButtonText;
     public string RateCardSubtitle => StoreProfile.Current?.RateCardSubtitle ?? string.Empty;
 
     public async Task ShowRatingDialogAndOpenStoreAsync()
@@ -35,7 +25,7 @@ public sealed class StoreRatingService : IStoreRatingService
         _isShowingDialog = true;
         try
         {
-            bool confirmed = await _customAlertService.ShowConfirmAsync(
+            bool confirmed = await customAlertService.ShowConfirmAsync(
                 profile.RateDialogTitle,
                 profile.RateDialogMessage,
                 profile.RateButtonText,
@@ -47,12 +37,12 @@ public sealed class StoreRatingService : IStoreRatingService
             if (!confirmed)
                 return;
 
-            bool opened = _installer.OpenRateAndReviewPage();
+            bool opened = installer.OpenRateAndReviewPage();
             if (!opened)
             {
-                await _customAlertService.ShowAlertAsync(
-                    _installer.StoreUnavailableTitle,
-                    _installer.StoreUnavailableMessage,
+                await customAlertService.ShowAlertAsync(
+                    installer.StoreUnavailableTitle,
+                    installer.StoreUnavailableMessage,
                     "باشه",
                     AlertType.Warning);
             }
@@ -63,41 +53,42 @@ public sealed class StoreRatingService : IStoreRatingService
         }
     }
 
-    public async Task TryPromptIfEligibleAsync()
+    public async Task<bool> TryPromptIfEligibleAsync()
     {
         if (!SupportsStoreRating)
-            return;
+            return false;
 
-        var settings = _settingsService.Settings;
+        var settings = settingsService.Settings;
         if (!settings.HasCompletedOnboarding)
-            return;
+            return false;
 
         if (!_launchRecordedThisSession)
         {
             _launchRecordedThisSession = true;
             settings.AppLaunchCount++;
-            await _settingsService.SaveSettingsAsync(settings);
+            await settingsService.SaveSettingsAsync(settings);
         }
 
         if (settings.HasHandledStoreRatingPrompt)
-            return;
+            return false;
 
         if (settings.AppLaunchCount < 3)
-            return;
+            return false;
 
         long totalUsageSeconds = Preferences.Get("AppTotalUsageSeconds", 0L);
         if (totalUsageSeconds < 15 * 60)
-            return;
+            return false;
 
         await ShowRatingDialogAndOpenStoreAsync();
+        return true;
     }
 
     private async Task MarkHandledAsync()
     {
-        if (!_settingsService.Settings.HasHandledStoreRatingPrompt)
+        if (!settingsService.Settings.HasHandledStoreRatingPrompt)
         {
-            _settingsService.Settings.HasHandledStoreRatingPrompt = true;
-            await _settingsService.SaveSettingsAsync(_settingsService.Settings);
+            settingsService.Settings.HasHandledStoreRatingPrompt = true;
+            await settingsService.SaveSettingsAsync(settingsService.Settings);
         }
     }
 }

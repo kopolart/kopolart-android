@@ -3,18 +3,12 @@ using KopolArt.Mobile.Models;
 
 namespace KopolArt.Mobile.Services
 {
-    public class RssFeedService : IRssFeedService
+    public class RssFeedService(ISettingsService? settingsService = null) : IRssFeedService
     {
         /// <summary>Upper bound of posts summarised in one digest notification.</summary>
         public const int MaxDigestItems = 10;
 
         private static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(25);
-        private readonly ISettingsService? _settingsService;
-
-        public RssFeedService(ISettingsService? settingsService = null)
-        {
-            _settingsService = settingsService;
-        }
 
         public async Task<List<RssFeedItem>> FetchFeedAsync(CancellationToken cancellationToken = default)
         {
@@ -23,13 +17,13 @@ namespace KopolArt.Mobile.Services
 
         public async Task<RssFeedItem?> GetLatestNewPostAsync(CancellationToken cancellationToken = default)
         {
-            bool isEnabled = _settingsService?.Settings.NotifyNewContent ?? Preferences.Get(Constants.Keys.NotifyNewContent, true);
+            bool isEnabled = settingsService?.Settings.NotifyNewContent ?? Preferences.Get(Constants.Keys.NotifyNewContent, true);
             return await GetLatestNewPostDirectAsync(isEnabled, cancellationToken);
         }
 
         public async Task<List<RssFeedItem>> GetUnseenNewPostsAsync(CancellationToken cancellationToken = default)
         {
-            bool isEnabled = _settingsService?.Settings.NotifyNewContent ?? Preferences.Get(Constants.Keys.NotifyNewContent, true);
+            bool isEnabled = settingsService?.Settings.NotifyNewContent ?? Preferences.Get(Constants.Keys.NotifyNewContent, true);
             return await GetUnseenNewPostsDirectAsync(isEnabled, cancellationToken);
         }
 
@@ -40,7 +34,7 @@ namespace KopolArt.Mobile.Services
 
         public bool CanNotifyNow()
         {
-            bool isEnabled = _settingsService?.Settings.NotifyNewContent ?? Preferences.Get(Constants.Keys.NotifyNewContent, true);
+            bool isEnabled = settingsService?.Settings.NotifyNewContent ?? Preferences.Get(Constants.Keys.NotifyNewContent, true);
             return CanNotifyNowDirect(isEnabled);
         }
 

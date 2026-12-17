@@ -174,6 +174,7 @@ namespace KopolArt.Mobile.Views
             NavigationBridge.SwipeForwardTriggered += OnSwipeForwardTriggered;
             _viewModel.RequestReload += OnRequestReload;
             _viewModel.RequestShowPromo += OnRequestShowPromo;
+            _viewModel.RequestShowCompanionPromo += OnRequestShowCompanionPromo;
             _viewModel.RequestShowUpdate += OnRequestShowUpdate;
             _viewModel.RequestShowWelcomeToast += OnRequestShowWelcomeToast;
             _viewModel.RequestActivateFindInPage += OnRequestActivateFindInPage;
@@ -193,6 +194,7 @@ namespace KopolArt.Mobile.Views
             NavigationBridge.SwipeForwardTriggered -= OnSwipeForwardTriggered;
             _viewModel.RequestReload -= OnRequestReload;
             _viewModel.RequestShowPromo -= OnRequestShowPromo;
+            _viewModel.RequestShowCompanionPromo -= OnRequestShowCompanionPromo;
             _viewModel.RequestShowUpdate -= OnRequestShowUpdate;
             _viewModel.RequestShowWelcomeToast -= OnRequestShowWelcomeToast;
             _viewModel.RequestActivateFindInPage -= OnRequestActivateFindInPage;
@@ -355,6 +357,21 @@ namespace KopolArt.Mobile.Views
 
         protected override bool OnBackButtonPressed()
         {
+            if (CompanionAppPromo != null && CompanionAppPromo.IsVisible)
+            {
+                CompanionAppPromo.Hide();
+                return true;
+            }
+            if (SocialPromo != null && SocialPromo.IsVisible)
+            {
+                SocialPromo.Hide();
+                return true;
+            }
+            if (UpdatePopup != null && UpdatePopup.IsVisible)
+            {
+                UpdatePopup.Hide();
+                return true;
+            }
 #if ANDROID
             if (CustomWebChromeClient.TryHideCustomView())
             {
@@ -570,6 +587,17 @@ namespace KopolArt.Mobile.Views
         private void OnRequestShowPromo(object? sender, EventArgs e)
         {
             MainThread.BeginInvokeOnMainThread(() => SocialPromo.Show());
+        }
+
+        private void OnRequestShowCompanionPromo(object? sender, EventArgs e)
+        {
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                if (_viewModel.CompanionAppService != null)
+                {
+                    CompanionAppPromo.Show(_viewModel.CompanionAppService);
+                }
+            });
         }
 
         private void OnRequestShowUpdate(object? sender, (Models.UpdateInfo Info, List<Models.UpdateRelease> Releases) e)

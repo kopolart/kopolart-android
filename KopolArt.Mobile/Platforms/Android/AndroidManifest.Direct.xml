@@ -48,6 +48,8 @@
 
 	<!-- Queries for intent package visibility (Android 11+) -->
 	<queries>
+		<!-- Companion RangArt app visibility -->
+		<package android:name="ir.kopolart.color" />
 		<intent>
 			<action android:name="android.intent.action.SENDTO" />
 			<data android:scheme="mailto" />

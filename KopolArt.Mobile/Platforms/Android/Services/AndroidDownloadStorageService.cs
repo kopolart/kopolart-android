@@ -7,17 +7,11 @@ using Stream = System.IO.Stream;
 
 namespace KopolArt.Mobile.Platforms.Android.Services
 {
-    public class AndroidDownloadStorageService
+    public class AndroidDownloadStorageService(Context context, ISettingsService? settingsService = null)
     {
-        private readonly Context _context;
-        private readonly ISettingsService? _settingsService;
-
-        public AndroidDownloadStorageService(Context context, ISettingsService? settingsService = null)
-        {
-            _context = context ?? throw new ArgumentNullException(nameof(context));
-            _settingsService = settingsService ?? IPlatformApplication.Current?.Services.GetService<ISettingsService>()
-                             ?? Application.Current?.Handler?.MauiContext?.Services.GetService<ISettingsService>();
-        }
+        private readonly Context _context = context ?? throw new ArgumentNullException(nameof(context));
+        private readonly ISettingsService? _settingsService = settingsService ?? IPlatformApplication.Current?.Services.GetService<ISettingsService>()
+            ?? Application.Current?.Handler?.MauiContext?.Services.GetService<ISettingsService>();
 
         public static void CleanupStaleTempFiles(Context context)
         {

@@ -277,24 +277,19 @@ namespace KopolArt.Mobile.Platforms.Android
             }
         }
 
-        private class FontPreservingLayoutChangeListener : Java.Lang.Object, global::Android.Views.View.IOnLayoutChangeListener
+        private class FontPreservingLayoutChangeListener(
+            TextView textView,
+            Func<string?> getFontFamily,
+            Func<FontAttributes> getFontAttributes)
+            : Java.Lang.Object, global::Android.Views.View.IOnLayoutChangeListener
         {
-            private readonly WeakReference<TextView> _textViewRef;
-            private readonly Func<string?> _getFontFamily;
-            private readonly Func<FontAttributes> _getFontAttributes;
-
-            public FontPreservingLayoutChangeListener(TextView textView, Func<string?> getFontFamily, Func<FontAttributes> getFontAttributes)
-            {
-                _textViewRef = new WeakReference<TextView>(textView);
-                _getFontFamily = getFontFamily;
-                _getFontAttributes = getFontAttributes;
-            }
+            private readonly WeakReference<TextView> _textViewRef = new(textView);
 
             public void OnLayoutChange(global::Android.Views.View? v, int left, int top, int right, int bottom, int oldLeft, int oldTop, int oldRight, int oldBottom)
             {
                 if (_textViewRef.TryGetTarget(out var textView))
                 {
-                    ApplyTypeface(textView, _getFontFamily(), _getFontAttributes());
+                    ApplyTypeface(textView, getFontFamily(), getFontAttributes());
                 }
             }
         }

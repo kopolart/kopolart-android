@@ -17,5 +17,8 @@
         public bool NotifyNewContent { get; set; } = true;
         public bool HasHandledStoreRatingPrompt { get; set; } = false;
         public int AppLaunchCount { get; set; } = 0;
+        public bool ShowCompanionAppPromo { get; set; } = true;
+        public DateTime? CompanionAppPromoFirstSeenUtc { get; set; }
+        public DateTime? CompanionAppPromoLastShownUtc { get; set; }
     }
 }

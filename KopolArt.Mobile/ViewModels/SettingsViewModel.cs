@@ -16,6 +16,10 @@ namespace KopolArt.Mobile.ViewModels
         private readonly INotificationPermissionService? _notificationPermissionService;
         private readonly INewContentNotifier? _newContentNotifier;
         private readonly IStoreRatingService? _storeRatingService;
+        private readonly ICompanionAppService? _companionAppService;
+        private bool _showCompanionAppPromo = true;
+        private bool _hasSystemNotificationPermission = true;
+        private bool _isRequestingNotificationToggle;
 
         private bool _showLoadingOnNavigation;
         private bool _openDashboardAtStartup;
@@ -172,22 +176,30 @@ namespace KopolArt.Mobile.ViewModels
             set => SetProperty(ref _isCheckingUpdate, value);
         }
 
+        public bool IsSystemNotificationPermissionMissing => !_hasSystemNotificationPermission;
+
         public bool NotifyNewContent
         {
-            get => _notifyNewContent;
+            get => _notifyNewContent && _hasSystemNotificationPermission;
             set
             {
-                if (SetProperty(ref _notifyNewContent, value))
-                {
-                    _settingsService.Settings.NotifyNewContent = value;
-                    Preferences.Set(Constants.Keys.NotifyNewContent, value);
-                    _ = _settingsService.SaveSettingsAsync(_settingsService.Settings);
+                if (_isRequestingNotificationToggle)
+                    return;
 
-                    if (value && _notificationPermissionService != null)
+                if (!value)
+                {
+                    if (_notifyNewContent)
                     {
-                        _ = CheckAndRequestNotificationPermissionAsync();
+                        _notifyNewContent = false;
+                        _settingsService.Settings.NotifyNewContent = false;
+                        Preferences.Set(Constants.Keys.NotifyNewContent, false);
+                        _ = _settingsService.SaveSettingsAsync(_settingsService.Settings);
                     }
+                    OnPropertyChanged(nameof(NotifyNewContent));
+                    return;
                 }
+
+                _ = EnableNotificationsWithPermissionAsync();
             }
         }
 
@@ -236,6 +248,7 @@ namespace KopolArt.Mobile.ViewModels
         public ICommand PinWidgetCommand { get; }
         public ICommand PinShortcutCommand { get; }
         public ICommand SendTestPostNotificationCommand { get; }
+        public ICommand FixNotificationPermissionCommand { get; }
 
         public bool IsPinWidgetSupported => _homeScreenService?.IsPinWidgetSupported() ?? false;
         public bool IsPinShortcutSupported => _homeScreenService?.IsPinShortcutSupported() ?? false;
@@ -243,6 +256,22 @@ namespace KopolArt.Mobile.ViewModels
         public string RateButtonText => _storeRatingService?.RateButtonText ?? string.Empty;
         public string RateCardSubtitle => _storeRatingService?.RateCardSubtitle ?? string.Empty;
         public ICommand RateAppCommand { get; }
+
+        public string CompanionAppButtonText => _companionAppService?.ActionButtonText ?? "دریافت و نصب";
+        public string CompanionAppSubtitle => _companionAppService?.CardSubtitle ?? "رنگ‌یاب ۶۰ فریم، قطره‌چکان عکس، هارمونی و والپیپر رنگی";
+        public string CompanionAppBadgeText => _companionAppService?.IsCompanionInstalled == true ? "نصب‌شده" : "رایگان";
+        public bool ShowCompanionAppPromo
+        {
+            get => _showCompanionAppPromo;
+            set
+            {
+                if (SetProperty(ref _showCompanionAppPromo, value) && _companionAppService != null)
+                {
+                    _ = _companionAppService.SetStartupPromoEnabledAsync(value);
+                }
+            }
+        }
+        public ICommand OpenCompanionAppCommand { get; }
 
         public event EventHandler<(UpdateInfo Info, List<UpdateRelease> Releases)>? RequestShowUpdatePopup;
 
@@ -257,7 +286,8 @@ namespace KopolArt.Mobile.ViewModels
             IHomeScreenService? homeScreenService = null,
             INotificationPermissionService? notificationPermissionService = null,
             INewContentNotifier? newContentNotifier = null,
-            IStoreRatingService? storeRatingService = null)
+            IStoreRatingService? storeRatingService = null,
+            ICompanionAppService? companionAppService = null)
         {
             _settingsService = settingsService;
             _downloadFolderPickerService = downloadFolderPickerService;
@@ -270,6 +300,8 @@ namespace KopolArt.Mobile.ViewModels
             _notificationPermissionService = notificationPermissionService;
             _newContentNotifier = newContentNotifier;
             _storeRatingService = storeRatingService;
+            _companionAppService = companionAppService;
+            _showCompanionAppPromo = _settingsService.Settings.ShowCompanionAppPromo;
 
             _showLoadingOnNavigation = _settingsService.Settings.ShowLoadingOnNavigation;
             _openDashboardAtStartup = _settingsService.Settings.OpenDashboardAtStartup;
@@ -309,14 +341,24 @@ namespace KopolArt.Mobile.ViewModels
             PinWidgetCommand = new Command(async () => await PinWidgetAsync());
             PinShortcutCommand = new Command(async () => await PinShortcutAsync());
             SendTestPostNotificationCommand = new Command(async () => await SendTestPostNotificationAsync());
+            FixNotificationPermissionCommand = new Command(async () => await EnableNotificationsWithPermissionAsync());
             RateAppCommand = new Command(async () =>
             {
                 if (_storeRatingService != null)
                     await _storeRatingService.ShowRatingDialogAndOpenStoreAsync();
             });
+            OpenCompanionAppCommand = new Command(async () =>
+            {
+                if (_companionAppService != null)
+                {
+                    await _companionAppService.OpenOrPromptInstallAsync();
+                    RefreshCompanionAppStatus();
+                }
+            });
 
             UpdateDownloadFolderState();
             RefreshStorageMetrics();
+            _ = RefreshNotificationPermissionStateAsync();
             _ = CheckUpdateSilentlyAsync();
         }
 
@@ -331,6 +373,7 @@ namespace KopolArt.Mobile.ViewModels
             _selectedTheme = s.AppThemeMode;
             _selectedWidgetOpacity = s.WidgetOpacity;
             _askBeforeDownload = !s.DontShowDownloadPromptAgain;
+            _showCompanionAppPromo = s.ShowCompanionAppPromo;
 
             OnPropertyChanged(nameof(ShowLoadingOnNavigation));
             OnPropertyChanged(nameof(OpenDashboardAtStartup));
@@ -343,9 +386,21 @@ namespace KopolArt.Mobile.ViewModels
             OnPropertyChanged(nameof(IsDarkThemeSelected));
             OnPropertyChanged(nameof(SelectedWidgetOpacity));
             OnPropertyChanged(nameof(AskBeforeDownload));
+            OnPropertyChanged(nameof(ShowCompanionAppPromo));
+            RefreshCompanionAppStatus();
 
             UpdateDownloadFolderState();
             RefreshStorageMetrics();
+            _ = RefreshNotificationPermissionStateAsync();
+        }
+
+        public void RefreshCompanionAppStatus()
+        {
+            _showCompanionAppPromo = _settingsService.Settings.ShowCompanionAppPromo;
+            OnPropertyChanged(nameof(ShowCompanionAppPromo));
+            OnPropertyChanged(nameof(CompanionAppButtonText));
+            OnPropertyChanged(nameof(CompanionAppSubtitle));
+            OnPropertyChanged(nameof(CompanionAppBadgeText));
         }
 
         public void RefreshStorageMetrics()

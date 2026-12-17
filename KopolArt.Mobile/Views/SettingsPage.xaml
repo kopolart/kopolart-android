@@ -399,6 +399,26 @@
                                     OffColor="{AppThemeBinding Light={StaticResource SwitchTrackOffLight}, Dark={StaticResource CardBorderDark}}" />
                         </Grid>
 
+                        <!-- Missing System Notification Permission Guidance -->
+                        <Border Style="{StaticResource NotificationPermissionWarningCardStyle}"
+                                IsVisible="{Binding IsSystemNotificationPermissionMissing}">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding FixNotificationPermissionCommand}" />
+                            </Border.GestureRecognizers>
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" VerticalOptions="Center">
+                                <Label Grid.Column="0"
+                                       Text="{x:Static helpers:KopolArtFaIcons.Notification}"
+                                       Style="{StaticResource NotificationPermissionWarningIconStyle}" />
+                                <Label Grid.Column="1"
+                                       Text="مجوز اعلان در تنظیمات غیرفعال است؛ برای دریافت اعلان آن را فعال کنید."
+                                       Style="{StaticResource NotificationPermissionWarningTextStyle}" />
+                                <Border Grid.Column="2" Style="{StaticResource NotificationPermissionActionPillStyle}">
+                                    <Label Text="فعال‌سازی"
+                                           Style="{StaticResource NotificationPermissionActionPillLabelStyle}" />
+                                </Border>
+                            </Grid>
+                        </Border>
+
                         <BoxView Style="{StaticResource CardDividerBoxViewStyle}" />
 
                         <Grid ColumnDefinitions="*,Auto" VerticalOptions="Center">
@@ -578,6 +598,64 @@
                                 FontSize="{StaticResource FontSize12}"
                                 VerticalOptions="Center" />
                     </Grid>
+                </Border>
+
+                <!-- Other KopolArt Apps (RangArt) -->
+                <Border Style="{StaticResource CompanionAppCardStyle}">
+                    <VerticalStackLayout Spacing="12">
+                        <Label Style="{StaticResource CardSectionTitleLabelStyle}"
+                               Text="دیگر اپلیکیشن‌های کپل‌آرت" />
+
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" VerticalOptions="Center">
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding OpenCompanionAppCommand}" />
+                            </Grid.GestureRecognizers>
+                            <Image Grid.Column="0"
+                                   Source="rangart_icon.png"
+                                   WidthRequest="42"
+                                   HeightRequest="42"
+                                   Aspect="AspectFit"
+                                   VerticalOptions="Center" />
+                            <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                                <HorizontalStackLayout Spacing="6" VerticalOptions="Center">
+                                    <Label Text="اپلیکیشن رنگارت"
+                                           Style="{StaticResource CardRowTitleLabelStyle}" />
+                                    <!-- <Border Style="{StaticResource CompanionAppBadgeBorderStyle}">
+                                        <Label Text="{Binding CompanionAppBadgeText}"
+                                               Style="{StaticResource CompanionAppBadgeLabelStyle}" />
+                                    </Border> -->
+                                </HorizontalStackLayout>
+                                <Label Text="{Binding CompanionAppSubtitle}"
+                                       Style="{StaticResource CardRowSubtitleLabelStyle}"
+                                       MaxLines="2"
+                                       LineBreakMode="TailTruncation" />
+                            </VerticalStackLayout>
+                            <Border Grid.Column="2" Style="{StaticResource CompanionAppActionPillStyle}">
+                                <Label Text="{Binding CompanionAppButtonText}"
+                                       Style="{StaticResource CompanionAppActionPillLabelStyle}" />
+                            </Border>
+                        </Grid>
+
+                        <BoxView Style="{StaticResource CardDividerBoxViewStyle}" />
+
+                        <Grid ColumnDefinitions="*,Auto" VerticalOptions="Center">
+                            <VerticalStackLayout Grid.Column="0" Spacing="2">
+                                <Label Text="نمایش یادآور دوره‌ای رنگارت"
+                                       FontSize="{StaticResource FontSize13_5}"
+                                       FontFamily="KopolFontBold"
+                                       TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                                <Label Text="یادآوری غیرمزاحم ‌بار در صورت نصب نبودن رنگارت"
+                                       FontSize="{StaticResource FontSize11_5}"
+                                       FontFamily="KopolFontMedium"
+                                       TextColor="{AppThemeBinding Light={StaticResource TextMutedLight}, Dark={StaticResource TextMutedDark}}" />
+                            </VerticalStackLayout>
+                            <Switch Grid.Column="1"
+                                    IsToggled="{Binding ShowCompanionAppPromo}"
+                                    OnColor="{StaticResource BrandPrimary}"
+                                    ThumbColor="{StaticResource White}"
+                                    OffColor="{AppThemeBinding Light={StaticResource SwitchTrackOffLight}, Dark={StaticResource CardBorderDark}}" />
+                        </Grid>
+                    </VerticalStackLayout>
                 </Border>
 
                 <!-- 6. Reset Section (Dangerous Actions) -->

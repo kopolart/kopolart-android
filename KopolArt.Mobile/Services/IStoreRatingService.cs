@@ -15,6 +15,7 @@ public interface IStoreRatingService
 
     /// <summary>
     /// Gently prompts the user once after 3+ launches and 15+ minutes of usage (store builds only).
+    /// Returns true if the rating dialog was shown during this call.
     /// </summary>
-    Task TryPromptIfEligibleAsync();
+    Task<bool> TryPromptIfEligibleAsync();
 }

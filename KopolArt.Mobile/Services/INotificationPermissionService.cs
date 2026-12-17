@@ -4,5 +4,6 @@
     {
         Task<bool> IsNotificationPermissionGrantedAsync();
         Task<bool> RequestNotificationPermissionAsync();
+        bool OpenNotificationSettings();
     }
 }

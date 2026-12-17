@@ -5,11 +5,5 @@ namespace KopolArt.Mobile.ViewModels
 {
     public class GesturesViewModel : BaseViewModel
     {
-        public ICommand BackCommand { get; }
-
-        public GesturesViewModel()
-        {
-            BackCommand = new Command(async () => await NavigationHelper.GoBackSafelyAsync());
-        }
-    }
+        public ICommand BackCommand { get; } = new Command(async () => await NavigationHelper.GoBackSafelyAsync());    }
 }

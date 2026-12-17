@@ -34,33 +34,21 @@ namespace KopolArt.Mobile.Models
         }
     }
 
-    public class HistoryDateGroup : DateGroupBase<HistoryDisplayItem>
+    public class HistoryDateGroup(string groupTitle, string groupIcon, IEnumerable<HistoryDisplayItem> items)
+        : DateGroupBase<HistoryDisplayItem>(groupTitle, groupIcon, items)
     {
         public override string CountBadgeText => $"{Count.ToPersianDigits()} صفحه";
-
-        public HistoryDateGroup(string groupTitle, string groupIcon, IEnumerable<HistoryDisplayItem> items)
-            : base(groupTitle, groupIcon, items)
-        {
-        }
     }
 
-    public class BookmarkDateGroup : DateGroupBase<BookmarkDisplayItem>
+    public class BookmarkDateGroup(string groupTitle, string groupIcon, IEnumerable<BookmarkDisplayItem> items)
+        : DateGroupBase<BookmarkDisplayItem>(groupTitle, groupIcon, items)
     {
         public override string CountBadgeText => $"{Count.ToPersianDigits()} نشان";
-
-        public BookmarkDateGroup(string groupTitle, string groupIcon, IEnumerable<BookmarkDisplayItem> items)
-            : base(groupTitle, groupIcon, items)
-        {
-        }
     }
 
-    public class DownloadDateGroup : DateGroupBase<DownloadDisplayItem>
+    public class DownloadDateGroup(string groupTitle, string groupIcon, IEnumerable<DownloadDisplayItem> items)
+        : DateGroupBase<DownloadDisplayItem>(groupTitle, groupIcon, items)
     {
         public override string CountBadgeText => $"{Count.ToPersianDigits()} فایل";
-
-        public DownloadDateGroup(string groupTitle, string groupIcon, IEnumerable<DownloadDisplayItem> items)
-            : base(groupTitle, groupIcon, items)
-        {
-        }
     }
 }

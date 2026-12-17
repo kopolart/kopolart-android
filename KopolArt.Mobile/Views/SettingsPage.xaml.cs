@@ -27,12 +27,34 @@ namespace KopolArt.Mobile.Views
             base.OnAppearing();
             BottomNavBar?.Refresh();
             _viewModel.RefreshStorageMetrics();
+            _viewModel.RefreshCompanionAppStatus();
+            _ = _viewModel.RefreshNotificationPermissionStateAsync();
             _ = _viewModel.CheckUpdateSilentlyAsync();
+
+            if (Window != null)
+            {
+                Window.Activated -= OnWindowActivated;
+                Window.Activated += OnWindowActivated;
+            }
 
             if (_viewModel.HasUpdateBadge)
             {
                 StartGlowAnimation();
             }
+        }
+
+        protected override void OnDisappearing()
+        {
+            base.OnDisappearing();
+            if (Window != null)
+            {
+                Window.Activated -= OnWindowActivated;
+            }
+        }
+
+        private void OnWindowActivated(object? sender, EventArgs e)
+        {
+            _ = _viewModel.RefreshNotificationPermissionStateAsync();
         }
 
         private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)

@@ -4,17 +4,11 @@ using KopolArt.Mobile.Models;
 
 namespace KopolArt.Mobile.Services;
 
-public sealed class WallpaperPlaylistService : IWallpaperPlaylistService
+public sealed class WallpaperPlaylistService(IWallpaperService wallpaperService) : IWallpaperPlaylistService
 {
     private static readonly string ConfigFilePath = Path.Combine(FileSystem.AppDataDirectory, "wallpaper_playlist.json");
-    private readonly IWallpaperService _wallpaperService;
     private readonly SemaphoreSlim _semaphore = new(1, 1);
     private WallpaperPlaylistConfig? _cached;
-
-    public WallpaperPlaylistService(IWallpaperService wallpaperService)
-    {
-        _wallpaperService = wallpaperService;
-    }
 
     public async Task<WallpaperPlaylistConfig> GetConfigAsync()
     {
@@ -216,7 +210,7 @@ public sealed class WallpaperPlaylistService : IWallpaperPlaylistService
             }
 
             var selected = config.Entries[nextIndex];
-            var result = await _wallpaperService.SetAsync(selected.LocalFilePath, WallpaperCrop.Full, config.Target)
+            var result = await wallpaperService.SetAsync(selected.LocalFilePath, WallpaperCrop.Full, config.Target)
                 .ConfigureAwait(false);
 
             if (result.Status is WallpaperSetStatus.Success or WallpaperSetStatus.HomeScreenOnly)
@@ -292,7 +286,7 @@ public sealed class WallpaperPlaylistService : IWallpaperPlaylistService
             return File.Exists(pathOrUri);
         }
 
-        var info = await _wallpaperService.InspectAsync(pathOrUri).ConfigureAwait(false);
+        var info = await wallpaperService.InspectAsync(pathOrUri).ConfigureAwait(false);
         return info != null;
     }
 

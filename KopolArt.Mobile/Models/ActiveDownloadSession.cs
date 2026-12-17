@@ -4,18 +4,17 @@ namespace KopolArt.Mobile.Models
     /// Tracks a single in-flight download so the notification actions can pause,
     /// resume or cancel it without restarting the transfer.
     /// </summary>
-    public class ActiveDownloadSession : IDisposable
+    public class ActiveDownloadSession(int id, string fileName, Action<int, bool> onStateChanged) : IDisposable
     {
         private readonly object _stateLock = new();
         private readonly CancellationTokenSource _cancellation = new();
         private readonly SemaphoreSlim _resumeSignal = new(0, 1);
-        private readonly Action<int, bool> _onStateChanged;
 
         private bool _isPaused;
         private bool _disposed;
 
-        public int Id { get; }
-        public string FileName { get; }
+        public int Id { get; } = id;
+        public string FileName { get; } = fileName;
         public int CurrentProgress { get; set; } = -1;
         public CancellationToken CancellationToken => _cancellation.Token;
 
@@ -28,13 +27,6 @@ namespace KopolArt.Mobile.Models
                     return _isPaused;
                 }
             }
-        }
-
-        public ActiveDownloadSession(int id, string fileName, Action<int, bool> onStateChanged)
-        {
-            Id = id;
-            FileName = fileName;
-            _onStateChanged = onStateChanged;
         }
 
         /// <summary>
@@ -58,7 +50,7 @@ namespace KopolArt.Mobile.Models
                 _isPaused = true;
             }
 
-            _onStateChanged(CurrentProgress, true);
+            onStateChanged(CurrentProgress, true);
         }
 
         public void Resume()
@@ -72,7 +64,7 @@ namespace KopolArt.Mobile.Models
             }
 
             ReleaseWaiter();
-            _onStateChanged(CurrentProgress, false);
+            onStateChanged(CurrentProgress, false);
         }
 
         public void Cancel()

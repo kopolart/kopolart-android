@@ -76,13 +76,61 @@ namespace KopolArt.Mobile.ViewModels
             }
         }
 
-        private async Task CheckAndRequestNotificationPermissionAsync()
+        public async Task RefreshNotificationPermissionStateAsync()
         {
-            await EnsureNotificationPermissionAsync();
+            if (_notificationPermissionService == null)
+                return;
+
+            try
+            {
+                bool granted = await _notificationPermissionService.IsNotificationPermissionGrantedAsync();
+                MainThread.BeginInvokeOnMainThread(() =>
+                {
+                    if (_hasSystemNotificationPermission != granted)
+                    {
+                        _hasSystemNotificationPermission = granted;
+                        OnPropertyChanged(nameof(IsSystemNotificationPermissionMissing));
+                    }
+                    OnPropertyChanged(nameof(NotifyNewContent));
+                });
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[SettingsViewModel] RefreshNotificationPermission error: {ex.Message}");
+            }
+        }
+
+        private async Task EnableNotificationsWithPermissionAsync()
+        {
+            if (_isRequestingNotificationToggle)
+                return;
+
+            _isRequestingNotificationToggle = true;
+            try
+            {
+                bool granted = await EnsureNotificationPermissionAsync();
+                await MainThread.InvokeOnMainThreadAsync(() =>
+                {
+                    _hasSystemNotificationPermission = granted;
+                    if (granted)
+                    {
+                        _notifyNewContent = true;
+                        _settingsService.Settings.NotifyNewContent = true;
+                        Preferences.Set(Constants.Keys.NotifyNewContent, true);
+                        _ = _settingsService.SaveSettingsAsync(_settingsService.Settings);
+                    }
+                    OnPropertyChanged(nameof(IsSystemNotificationPermissionMissing));
+                    OnPropertyChanged(nameof(NotifyNewContent));
+                });
+            }
+            finally
+            {
+                _isRequestingNotificationToggle = false;
+            }
         }
 
         /// <summary>
-        /// Makes sure the app may post notifications and explains how to enable them otherwise.
+        /// Makes sure the app may post notifications and guides the user to Android settings if denied.
         /// </summary>
         private async Task<bool> EnsureNotificationPermissionAsync()
         {
@@ -97,11 +145,17 @@ namespace KopolArt.Mobile.ViewModels
                 if (await _notificationPermissionService.RequestNotificationPermissionAsync())
                     return true;
 
-                await _customAlertService.ShowAlertAsync(
-                    "دسترسی اعلان‌ها",
-                    "برای دریافت اعلان‌های مطالب جدید، لطفاً مجوز اعلان برنامه را در تنظیمات گوشی فعال کنید.",
-                    "متوجه شدم",
+                bool openSettings = await _customAlertService.ShowConfirmAsync(
+                    "دسترسی اعلان‌ها غیرفعال است",
+                    "برای دریافت اعلان مطالب جدید و اطلاع‌رسانی نسخه‌های تازه، لازم است مجوز اعلان برنامه را در تنظیمات گوشی فعال کنید.",
+                    "باز کردن تنظیمات گوشی",
+                    "فعلاً نه",
                     AlertType.Info);
+
+                if (openSettings)
+                {
+                    _notificationPermissionService.OpenNotificationSettings();
+                }
 
                 return false;
             }

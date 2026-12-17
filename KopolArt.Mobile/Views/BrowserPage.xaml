@@ -405,6 +405,9 @@
         <!-- Social Media Promo Popup -->
         <views:SocialPromoPopup x:Name="SocialPromo" />
 
+        <!-- Companion App 7-Day Promo Popup -->
+        <views:CompanionAppPromoPopup x:Name="CompanionAppPromo" />
+
         <!-- App Update Popup -->
         <views:UpdatePopup x:Name="UpdatePopup" />
     </Grid>

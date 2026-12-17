@@ -7,14 +7,9 @@ namespace KopolArt.Mobile.Platforms.Android
     /// Store-managed installer used by Cafe Bazaar and Myket builds.
     /// Never downloads or launches an APK installer directly.
     /// </summary>
-    public class AndroidStoreAppInstaller : IAppInstaller
+    public class AndroidStoreAppInstaller(StoreProfile profile) : IAppInstaller
     {
-        private readonly StoreProfile _profile;
-
-        public AndroidStoreAppInstaller(StoreProfile profile)
-        {
-            _profile = profile ?? throw new ArgumentNullException(nameof(profile));
-        }
+        private readonly StoreProfile _profile = profile ?? throw new ArgumentNullException(nameof(profile));
 
         public bool IsStoreManagedUpdate => true;
         public bool SupportsStoreRating => true;

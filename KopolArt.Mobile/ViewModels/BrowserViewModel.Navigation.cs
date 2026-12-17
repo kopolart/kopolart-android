@@ -100,6 +100,7 @@ namespace KopolArt.Mobile.ViewModels
                     if (_socialPromoService.ShouldShowPromo())
                     {
                         _socialPromoService.MarkPromoShown();
+                        _companionAppService?.MarkStartupSessionHandled();
                         MainThread.BeginInvokeOnMainThread(() =>
                         {
                             if (!_disposed)
@@ -108,7 +109,7 @@ namespace KopolArt.Mobile.ViewModels
                     }
                     else
                     {
-                        _ = CheckForUpdatesAsync();
+                        _ = CheckStartupUpdatesThenCompanionPromoAsync();
                     }
                 }
                 return;

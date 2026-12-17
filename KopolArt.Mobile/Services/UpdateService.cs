@@ -3,10 +3,8 @@ using KopolArt.Mobile.Models;
 
 namespace KopolArt.Mobile.Services
 {
-    public class UpdateService
+    public class UpdateService(IAppInstaller installer, IUpdateDownloader downloader)
     {
-        private readonly IAppInstaller _installer;
-        private readonly IUpdateDownloader _downloader;
         private bool _hasAvailableUpdate;
 
         public bool HasAvailableUpdate => _hasAvailableUpdate;
@@ -20,12 +18,6 @@ namespace KopolArt.Mobile.Services
 
             _hasAvailableUpdate = hasAvailableUpdate;
             UpdateAvailabilityChanged?.Invoke(this, hasAvailableUpdate);
-        }
-
-        public UpdateService(IAppInstaller installer, IUpdateDownloader downloader)
-        {
-            _installer = installer;
-            _downloader = downloader;
         }
 
         /// <summary>
@@ -214,7 +206,7 @@ namespace KopolArt.Mobile.Services
         /// </summary>
         public Task<string> DownloadApkAsync(string url, Action<double> progressCallback, CancellationToken cancellationToken)
         {
-            return _downloader.DownloadUpdateAsync(url, progressCallback, cancellationToken);
+            return downloader.DownloadUpdateAsync(url, progressCallback, cancellationToken);
         }
 
         /// <summary>
@@ -222,7 +214,7 @@ namespace KopolArt.Mobile.Services
         /// </summary>
         public Task<string> DownloadApkAsync(string url, Action<double, long, long> progressCallback, CancellationToken cancellationToken)
         {
-            return _downloader.DownloadUpdateAsync(url, progressCallback, cancellationToken);
+            return downloader.DownloadUpdateAsync(url, progressCallback, cancellationToken);
         }
 
         public async Task<bool> VerifyFileSha256Async(string filePath, string? expectedSha256)
@@ -255,30 +247,30 @@ namespace KopolArt.Mobile.Services
         /// True when the distribution store owns updates (Cafe Bazaar build). The UI must then
         /// redirect to the store instead of downloading and installing an APK.
         /// </summary>
-        public bool IsStoreManagedUpdate => _installer.IsStoreManagedUpdate;
-        public string UpdateButtonText => _installer.UpdateButtonText;
-        public string StoreUnavailableTitle => _installer.StoreUnavailableTitle;
-        public string StoreUnavailableMessage => _installer.StoreUnavailableMessage;
+        public bool IsStoreManagedUpdate => installer.IsStoreManagedUpdate;
+        public string UpdateButtonText => installer.UpdateButtonText;
+        public string StoreUnavailableTitle => installer.StoreUnavailableTitle;
+        public string StoreUnavailableMessage => installer.StoreUnavailableMessage;
 
         /// <summary>
         /// Opens this app's page in the store so the user can install the update there.
         /// Returns false when neither the store client nor a browser could be launched.
         /// </summary>
-        public bool OpenStoreForUpdate() => _installer.OpenStorePage();
+        public bool OpenStoreForUpdate() => installer.OpenStorePage();
 
         /// <summary>
         /// Checks if the app has permission to install packages directly.
         /// </summary>
-        public bool CanInstallApkDirectly() => _installer.CanInstallDirectly();
+        public bool CanInstallApkDirectly() => installer.CanInstallDirectly();
 
         /// <summary>
         /// Opens the system settings screen to allow installing unknown apps.
         /// </summary>
-        public void RequestInstallPermission() => _installer.RequestInstallPermission();
+        public void RequestInstallPermission() => installer.RequestInstallPermission();
 
         /// <summary>
         /// Triggers the package installation using the platform installer.
         /// </summary>
-        public void InstallApk(string localFilePath) => _installer.Install(localFilePath);
+        public void InstallApk(string localFilePath) => installer.Install(localFilePath);
     }
 }

@@ -205,6 +205,46 @@
                     </VerticalStackLayout>
                 </Border>
 
+                <!-- Other KopolArt Apps (RangArt) -->
+                <Border Style="{StaticResource CompanionAppCardStyle}">
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding OpenCompanionAppCommand}" />
+                    </Border.GestureRecognizers>
+                    <VerticalStackLayout Spacing="12">
+                        <Label Text="دیگر اپلیکیشن‌های کپل‌آرت"
+                               Style="{StaticResource CardSectionTitleLabelStyle}" />
+
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" VerticalOptions="Center">
+                            <Image Grid.Column="0"
+                                   Source="rangart_icon.png"
+                                   WidthRequest="44"
+                                   HeightRequest="44"
+                                   Aspect="AspectFit"
+                                   VerticalOptions="Center" />
+
+                            <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                                <HorizontalStackLayout Spacing="6" VerticalOptions="Center">
+                                    <Label Text="رنگارت (RangArt)"
+                                           Style="{StaticResource CardRowTitleLabelStyle}" />
+                                    <!-- <Border Style="{StaticResource CompanionAppBadgeBorderStyle}">
+                                        <Label Text="{Binding CompanionAppBadgeText}"
+                                               Style="{StaticResource CompanionAppBadgeLabelStyle}" />
+                                    </Border> -->
+                                </HorizontalStackLayout>
+                                <Label Text="{Binding CompanionAppSubtitle}"
+                                       Style="{StaticResource CardRowSubtitleLabelStyle}"
+                                       MaxLines="2"
+                                       LineBreakMode="TailTruncation" />
+                            </VerticalStackLayout>
+
+                            <Border Grid.Column="2" Style="{StaticResource CompanionAppActionPillStyle}">
+                                <Label Text="{Binding CompanionAppButtonText}"
+                                       Style="{StaticResource CompanionAppActionPillLabelStyle}" />
+                            </Border>
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
+
                 <!-- Legal & Compliance Card (Terms & Licenses) -->
                 <Border Style="{StaticResource LuxuryCardStyle}" Padding="16">
                     <VerticalStackLayout Spacing="12">
