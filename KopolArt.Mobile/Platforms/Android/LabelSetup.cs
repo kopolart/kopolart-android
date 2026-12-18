@@ -9,7 +9,8 @@ namespace KopolArt.Mobile.Platforms.Android;
 
 public static class LabelSetup
 {
-    private const float IconSafeHorizontalPaddingDp = 2.5f;
+    private const float IconSafeSideMarginDp = 1.5f;
+    private const float IconMinSafeSideMarginPx = 2.0f;
 
     public static void ConfigureLabel()
     {
@@ -37,9 +38,11 @@ public static class LabelSetup
 
         LabelHandler.Mapper.AppendToMapping(nameof(Label.FontFamily), PreserveLabelFont);
         LabelHandler.Mapper.AppendToMapping(nameof(Label.FontAttributes), PreserveLabelFont);
+        LabelHandler.Mapper.AppendToMapping(nameof(Label.Text), PreserveIconMetrics);
         LabelHandler.Mapper.AppendToMapping(nameof(Label.Padding), PreserveIconMetrics);
         LabelHandler.Mapper.AppendToMapping(nameof(Label.FontSize), PreserveIconMetrics);
         LabelHandler.Mapper.AppendToMapping(nameof(Label.FontAutoScalingEnabled), PreserveIconMetrics);
+        LabelHandler.Mapper.AppendToMapping(nameof(Label.HorizontalTextAlignment), PreserveIconMetrics);
 
         LabelHandler.Mapper.AppendToMapping("JustifyText", (handler, view) =>
         {
@@ -112,9 +115,9 @@ public static class LabelSetup
     }
 
     /// <summary>
-    /// Prevents right-edge glyph clipping on older Android devices / fractional-DPI screens
-    /// by ensuring icon font TextViews have symmetric horizontal breathing room and use DIP
-    /// sizing (unaffected by system text scaling).
+    /// Prevents right-edge glyph clipping on older Android devices / low-DPI screens
+    /// by expanding MinWidth (not Padding, which Android TextView.onDraw subtracts from clipRect)
+    /// using actual glyph bounds and overhang while centering single-glyph icon labels.
     /// </summary>
     private static void ConfigureIconTextView(TextView textView, Label label)
     {
@@ -122,6 +125,8 @@ public static class LabelSetup
 
         var metrics = textView.Resources?.DisplayMetrics ?? textView.Context?.Resources?.DisplayMetrics;
         if (metrics == null) return;
+
+        TypefaceCache.ApplyTypeface(textView, label.FontFamily, label.FontAttributes);
 
         if (label.FontSize > 0)
         {
@@ -132,14 +137,48 @@ public static class LabelSetup
             }
         }
 
-        int minHorizontalPx = (int)Math.Ceiling(
-            TypedValue.ApplyDimension(ComplexUnitType.Dip, IconSafeHorizontalPaddingDp, metrics));
-        int newLeft = Math.Max(textView.PaddingLeft, minHorizontalPx);
-        int newRight = Math.Max(textView.PaddingRight, minHorizontalPx);
+        var glyphText = !string.IsNullOrEmpty(label.Text) ? label.Text : (textView.Text ?? string.Empty);
+        var paint = textView.Paint;
+        float advanceWidth = 0f;
+        float visualWidth = 0f;
+        float leftOverhang = 0f;
+        float rightOverhang = 0f;
 
-        if (newLeft != textView.PaddingLeft || newRight != textView.PaddingRight)
+        if (paint != null && glyphText.Length > 0)
         {
-            textView.SetPadding(newLeft, textView.PaddingTop, newRight, textView.PaddingBottom);
+            advanceWidth = paint.MeasureText(glyphText);
+            using var bounds = new global::Android.Graphics.Rect();
+            paint.GetTextBounds(glyphText, 0, glyphText.Length, bounds);
+            if (!bounds.IsEmpty)
+            {
+                visualWidth = bounds.Width();
+                leftOverhang = Math.Max(0f, -bounds.Left);
+                rightOverhang = Math.Max(0f, bounds.Right - advanceWidth);
+            }
+        }
+
+        float baseWidthPx = Math.Max(Math.Max(advanceWidth, visualWidth), textView.TextSize);
+        float safeSidePx = Math.Max(
+            IconMinSafeSideMarginPx,
+            TypedValue.ApplyDimension(ComplexUnitType.Dip, IconSafeSideMarginDp, metrics));
+        float requiredContentPx = baseWidthPx + leftOverhang + rightOverhang + (safeSidePx * 2f);
+        int desiredMinWidth = (int)Math.Ceiling(requiredContentPx) + textView.CompoundPaddingLeft + textView.CompoundPaddingRight;
+
+        if (label.HorizontalTextAlignment == Microsoft.Maui.TextAlignment.Start && glyphText.Length <= 2)
+        {
+            var verticalGravity = textView.Gravity & global::Android.Views.GravityFlags.VerticalGravityMask;
+            var centeredGravity = verticalGravity | global::Android.Views.GravityFlags.CenterHorizontal;
+            if (textView.Gravity != centeredGravity)
+            {
+                textView.Gravity = centeredGravity;
+            }
+        }
+
+        if (textView.MinWidth != desiredMinWidth || textView.MinimumWidth != desiredMinWidth)
+        {
+            textView.SetMinWidth(desiredMinWidth);
+            textView.SetMinimumWidth(desiredMinWidth);
+            textView.RequestLayout();
         }
     }
 }

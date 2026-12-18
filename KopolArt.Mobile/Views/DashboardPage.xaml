@@ -1080,6 +1080,33 @@
                     </Grid>
                 </Border>
 
+                <!-- Donate / Support Card -->
+                <Border Style="{StaticResource CompanionAppCardStyle}">
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding OpenDonateCommand}" />
+                    </Border.GestureRecognizers>
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" VerticalOptions="Center">
+                        <Border Grid.Column="0" Style="{StaticResource DonateIconBorderStyle}">
+                            <Label Text="{x:Static helpers:KopolArtFaIcons.Heart}"
+                                   Style="{StaticResource DonateIconLabelStyle}" />
+                        </Border>
+
+                        <VerticalStackLayout Grid.Column="1" Spacing="3" VerticalOptions="Center">
+                            <Label Text="حمایت از کپل‌آرت"
+                                   Style="{StaticResource CardRowTitleLabelStyle}" />
+                            <Label Text="کپل‌آرت رایگان و بدون تبلیغات است؛ با حمایت شما پایدارتر و بهتر می‌شود"
+                                   Style="{StaticResource CardRowSubtitleLabelStyle}"
+                                   MaxLines="2"
+                                   LineBreakMode="TailTruncation" />
+                        </VerticalStackLayout>
+
+                        <Border Grid.Column="2" Style="{StaticResource DonateActionPillBorderStyle}">
+                            <Label Text="دونیت"
+                                   Style="{StaticResource DonateActionPillLabelStyle}" />
+                        </Border>
+                    </Grid>
+                </Border>
+
                 <!-- Exit Button -->
                 <Button Text="خروج از برنامه"
                         Command="{Binding ExitCommand}"

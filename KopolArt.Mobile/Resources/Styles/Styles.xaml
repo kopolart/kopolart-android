@@ -1091,4 +1091,49 @@
         <Setter Property="VerticalOptions" Value="Center" />
         <Setter Property="LineBreakMode" Value="NoWrap" />
     </Style>
+
+    <!-- Donate / Support Card Styles -->
+    <Style x:Key="DonateIconBorderStyle" TargetType="Border">
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource BrandPrimaryTintLight}, Dark={StaticResource BrandPrimaryTintDark}}" />
+        <Setter Property="Stroke" Value="{AppThemeBinding Light={StaticResource BrandPrimary}, Dark={StaticResource BrandPrimaryDark}}" />
+        <Setter Property="StrokeThickness" Value="1" />
+        <Setter Property="WidthRequest" Value="44" />
+        <Setter Property="HeightRequest" Value="44" />
+        <Setter Property="VerticalOptions" Value="Center" />
+        <Setter Property="StrokeShape">
+            <Setter.Value>
+                <RoundRectangle CornerRadius="13" />
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="DonateIconLabelStyle" TargetType="Label">
+        <Setter Property="FontFamily" Value="KopolArtFa" />
+        <Setter Property="FontSize" Value="21" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource BrandPrimary}, Dark={StaticResource BrandPrimaryDark}}" />
+        <Setter Property="HorizontalOptions" Value="Center" />
+        <Setter Property="VerticalOptions" Value="Center" />
+    </Style>
+
+    <Style x:Key="DonateActionPillBorderStyle" TargetType="Border">
+        <Setter Property="BackgroundColor" Value="Transparent" />
+        <Setter Property="Stroke" Value="{AppThemeBinding Light={StaticResource BrandPrimary}, Dark={StaticResource BrandPrimaryDark}}" />
+        <Setter Property="StrokeThickness" Value="1.3" />
+        <Setter Property="Padding" Value="14,7" />
+        <Setter Property="VerticalOptions" Value="Center" />
+        <Setter Property="HorizontalOptions" Value="End" />
+        <Setter Property="StrokeShape">
+            <Setter.Value>
+                <RoundRectangle CornerRadius="11" />
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="DonateActionPillLabelStyle" TargetType="Label">
+        <Setter Property="FontSize" Value="11.5" />
+        <Setter Property="FontFamily" Value="KopolFontBold" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource BrandPrimary}, Dark={StaticResource BrandPrimaryDark}}" />
+        <Setter Property="VerticalOptions" Value="Center" />
+        <Setter Property="LineBreakMode" Value="NoWrap" />
+    </Style>
 </ResourceDictionary>

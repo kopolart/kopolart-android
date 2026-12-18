@@ -328,6 +328,7 @@ namespace KopolArt.Mobile.ViewModels
         public string CompanionAppSubtitle => _companionAppService?.CardSubtitle ?? "رنگ‌یاب ۶۰ فریم، قطره‌چکان عکس، هارمونی، کارت رنگ و والپیپر رنگی";
         public string CompanionAppBadgeText => _companionAppService?.IsCompanionInstalled == true ? "نصب‌شده" : "رایگان";
         public ICommand OpenCompanionAppCommand { get; }
+        public ICommand OpenDonateCommand { get; }
 
         public DashboardViewModel(
 
@@ -385,6 +386,8 @@ namespace KopolArt.Mobile.ViewModels
                     RefreshCompanionAppStatus();
                 }
             });
+
+            OpenDonateCommand = new Command(async () => await NavigateToBrowserAsync(Constants.Urls.Donate));
 
             OpenBrowserCommand = new Command(async () => await NavigateToBrowserAsync(null));
 
