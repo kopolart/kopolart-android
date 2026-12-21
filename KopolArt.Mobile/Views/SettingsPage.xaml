@@ -494,7 +494,47 @@
                 <Border Style="{StaticResource LuxuryCardStyle}" Padding="16">
                     <VerticalStackLayout Spacing="12">
                         <Label Style="{StaticResource CardSectionTitleLabelStyle}"
-                               Text="پشتیبان‌گیری و بازیابی اطلاعات" />
+                               Text="همگام‌سازی ابری کپل‌آرت" />
+
+                        <Grid ColumnDefinitions="Auto,*,Auto" VerticalOptions="Center">
+                            <Border Style="{StaticResource CardRowIconBorderStyle}">
+                                <Label Text="{x:Static helpers:KopolArtFaIcons.CloudUpload}" Style="{StaticResource CardRowIconLabelStyle}" />
+                            </Border>
+                            <VerticalStackLayout Grid.Column="1" Spacing="2" Margin="12,0,8,0" VerticalOptions="Center">
+                                <Label Text="همگام‌سازی خودکار ابری" Style="{StaticResource CardRowTitleLabelStyle}" />
+                                <Label Text="{Binding CloudSyncSubtitle}" Style="{StaticResource CardRowSubtitleLabelStyle}" LineBreakMode="WordWrap" />
+                            </VerticalStackLayout>
+                            <Switch Grid.Column="2"
+                                    IsToggled="{Binding AutoCloudSyncEnabled}"
+                                    VerticalOptions="Center" />
+                        </Grid>
+
+                        <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="8" IsVisible="{Binding IsCloudSignedIn}">
+                            <Button Grid.Column="0"
+                                    Text="همگام‌سازی الان"
+                                    Command="{Binding CloudSyncNowCommand}"
+                                    Style="{StaticResource LuxuryPrimaryButtonStyle}"
+                                    HeightRequest="40"
+                                    FontSize="11.5" />
+                            <Button Grid.Column="1"
+                                    Text="بازیابی از ابر"
+                                    Command="{Binding CloudRestoreCommand}"
+                                    Style="{StaticResource LuxuryAccentButtonStyle}"
+                                    HeightRequest="40"
+                                    FontSize="11.5" />
+                            <Button Grid.Column="2"
+                                    Text="خروج"
+                                    Command="{Binding CloudSignOutCommand}"
+                                    Style="{StaticResource LuxuryGhostButtonStyle}"
+                                    HeightRequest="40"
+                                    Padding="12,0"
+                                    FontSize="11.5" />
+                        </Grid>
+
+                        <BoxView Style="{StaticResource CardDividerBoxViewStyle}" />
+
+                        <Label Style="{StaticResource CardSectionTitleLabelStyle}"
+                               Text="پشتیبان‌گیری آفلاین (فایل JSON)" />
 
                         <Label Text="از تمام تنظیمات، نشان‌ها، تاریخچه و اطلاعات برنامه یک فایل پشتیبان (JSON) بگیرید و هر زمان خواستید بازیابی کنید."
                                FontSize="{StaticResource FontSize11_5}"
@@ -689,5 +729,11 @@
                        HorizontalOptions="Fill"
                        VerticalOptions="Fill"
                        ZIndex="99999" />
+
+    <!-- Cloud Sync OTP Login Popup -->
+    <views:CloudSyncLoginPopup x:Name="CloudLoginOverlay"
+                               HorizontalOptions="Fill"
+                               VerticalOptions="Fill"
+                               ZIndex="100000" />
 </Grid>
 </ContentPage>

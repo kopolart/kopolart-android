@@ -1,0 +1,149 @@
+﻿<?xml version="1.0" encoding="UTF-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="KopolArt.Mobile.Views.CloudSyncLoginPopup"
+             HorizontalOptions="Fill"
+             VerticalOptions="Fill"
+             IsVisible="False">
+
+    <Grid HorizontalOptions="Fill" VerticalOptions="Fill">
+        <BoxView Color="{AppThemeBinding Light={StaticResource BrandBackground}, Dark={StaticResource BrandBackgroundDark}}"
+                 Opacity="0.90"
+                 HorizontalOptions="Fill"
+                 VerticalOptions="Fill">
+            <BoxView.GestureRecognizers>
+                <TapGestureRecognizer Tapped="OnBackdropTapped" />
+            </BoxView.GestureRecognizers>
+        </BoxView>
+
+        <Border x:Name="LoginCard"
+                Style="{StaticResource PopupCardBorderStyle}"
+                MaximumHeightRequest="460">
+            <ScrollView VerticalScrollBarVisibility="Never" HorizontalOptions="Fill" VerticalOptions="Center">
+                <VerticalStackLayout Padding="22,18,22,22"
+                                     Spacing="12"
+                                     HorizontalOptions="Fill"
+                                     FlowDirection="RightToLeft">
+
+                    <Label Text="✕"
+                           HorizontalOptions="Start"
+                           FlowDirection="LeftToRight"
+                           FontSize="18"
+                           TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}"
+                           Margin="0,0,0,2">
+                        <Label.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnCloseTapped" />
+                        </Label.GestureRecognizers>
+                    </Label>
+
+                    <Image Source="kopolart_icon.png"
+                           WidthRequest="58"
+                           HeightRequest="58"
+                           HorizontalOptions="Center" />
+
+                    <Label Text="ورود به حساب کاربری کپل‌آرت"
+                           Style="{StaticResource PopupTitleLabelStyle}" />
+
+                    <Label x:Name="SubtitleLabel"
+                           Text="برای فعال‌سازی همگام‌سازی خودکار ابری، شماره موبایل یا ایمیل حساب کپل‌آرت خود را وارد کنید."
+                           FontFamily="KopolFontMedium"
+                           FontSize="12.5"
+                           TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}"
+                           HorizontalTextAlignment="Center"
+                           LineBreakMode="WordWrap" />
+
+                    <!-- Step 1 -->
+                    <VerticalStackLayout x:Name="StepOnePanel" Spacing="10">
+                        <Border StrokeShape="RoundRectangle 12"
+                                StrokeThickness="1"
+                                Stroke="{AppThemeBinding Light={StaticResource CardBorderLight}, Dark={StaticResource CardBorderDark}}"
+                                BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}"
+                                Padding="12,4">
+                            <Entry x:Name="ContactEntry"
+                                   Placeholder="09123456789 یا example@email.com"
+                                   Keyboard="Email"
+                                   FlowDirection="LeftToRight"
+                                   HorizontalTextAlignment="Center"
+                                   FontFamily="KopolFontBold"
+                                   FontSize="14"
+                                   ClearButtonVisibility="WhileEditing" />
+                        </Border>
+
+                        <Button x:Name="SendOtpButton"
+                                Text="ارسال کد تایید ۴ رقمی"
+                                Style="{StaticResource LuxuryPrimaryButtonStyle}"
+                                HeightRequest="46"
+                                Clicked="OnSendOtpClicked" />
+
+                        <Button Text="حساب ندارید؟ ثبت‌نام در کپل‌آرت"
+                                Style="{StaticResource LuxuryGhostButtonStyle}"
+                                HeightRequest="40"
+                                FontSize="12"
+                                Clicked="OnRegisterClicked" />
+                    </VerticalStackLayout>
+
+                    <!-- Step 2 -->
+                    <VerticalStackLayout x:Name="StepTwoPanel" Spacing="10" IsVisible="False">
+                        <Label x:Name="SentToLabel"
+                               FontFamily="KopolFontMedium"
+                               FontSize="12"
+                               TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}"
+                               HorizontalTextAlignment="Center" />
+
+                        <Border StrokeShape="RoundRectangle 12"
+                                StrokeThickness="1"
+                                Stroke="{AppThemeBinding Light={StaticResource CardBorderLight}, Dark={StaticResource CardBorderDark}}"
+                                BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}"
+                                Padding="12,4">
+                            <Entry x:Name="OtpEntry"
+                                   Placeholder="کد ۴ رقمی"
+                                   Keyboard="Numeric"
+                                   MaxLength="4"
+                                   FlowDirection="LeftToRight"
+                                   HorizontalTextAlignment="Center"
+                                   FontFamily="KopolFontBlack"
+                                   FontSize="20"
+                                   CharacterSpacing="6" />
+                        </Border>
+
+                        <Button x:Name="VerifyOtpButton"
+                                Text="ورود و فعال‌سازی همگام‌سازی"
+                                Style="{StaticResource LuxuryPrimaryButtonStyle}"
+                                HeightRequest="46"
+                                Clicked="OnVerifyOtpClicked" />
+
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                            <Button x:Name="ResendButton"
+                                    Grid.Column="0"
+                                    Text="ارسال مجدد کد"
+                                    Style="{StaticResource LuxuryGhostButtonStyle}"
+                                    HeightRequest="40"
+                                    FontSize="12"
+                                    Clicked="OnResendOtpClicked" />
+                            <Button Grid.Column="1"
+                                    Text="تغییر شماره/ایمیل"
+                                    Style="{StaticResource LuxuryGhostButtonStyle}"
+                                    HeightRequest="40"
+                                    FontSize="12"
+                                    Clicked="OnChangeContactClicked" />
+                        </Grid>
+                    </VerticalStackLayout>
+
+                    <Label x:Name="StatusLabel"
+                           IsVisible="False"
+                           FontFamily="KopolFontBold"
+                           FontSize="12.5"
+                           HorizontalTextAlignment="Center"
+                           LineBreakMode="WordWrap" />
+
+                    <ActivityIndicator x:Name="BusyIndicator"
+                                       IsRunning="False"
+                                       IsVisible="False"
+                                       HorizontalOptions="Center"
+                                       WidthRequest="26"
+                                       HeightRequest="26" />
+                </VerticalStackLayout>
+            </ScrollView>
+        </Border>
+    </Grid>
+</ContentView>

@@ -1,0 +1,41 @@
+namespace KopolArt.Mobile.Services;
+
+public sealed record CloudOtpRequestResult(
+    bool Succeeded,
+    string? Status,
+    string? MaskedContact,
+    int RemainingSeconds,
+    string? Message);
+
+public sealed record CloudVerifyResult(
+    bool Succeeded,
+    bool HasRemoteBackup,
+    DateTime? RemoteUpdatedAtUtc,
+    string? AccountLabel,
+    string? ErrorMessage);
+
+public sealed record CloudSyncActionResult(
+    bool Succeeded,
+    bool Unchanged,
+    bool SessionExpired,
+    string? ErrorMessage);
+
+public interface ICloudSyncService
+{
+    bool IsSignedIn { get; }
+    bool AutoSyncEnabled { get; }
+    string? AccountLabel { get; }
+    DateTime? LastSyncUtc { get; }
+
+    event EventHandler? StateChanged;
+
+    Task InitializeAsync();
+    Task<CloudOtpRequestResult> RequestOtpAsync(string contact);
+    Task<CloudVerifyResult> VerifyOtpAsync(string contact, string code);
+    Task SetAutoSyncEnabledAsync(bool enabled);
+    Task<CloudSyncActionResult> SyncNowAsync(bool silent = false);
+    Task<CloudSyncActionResult> RestoreFromCloudAsync(bool overwrite);
+    Task<(bool Exists, DateTime? UpdatedAtUtc, long SizeBytes, string? ErrorMessage)> CheckRemoteMetaAsync();
+    Task SignOutAsync();
+    void ScheduleAutoSync();
+}

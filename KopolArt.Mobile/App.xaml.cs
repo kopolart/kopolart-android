@@ -6,13 +6,15 @@ namespace KopolArt.Mobile
     {
         private readonly IUsageTrackerService _usageTrackerService;
         private readonly ISettingsService _settingsService;
+        private readonly ICloudSyncService _cloudSyncService;
         private readonly IServiceProvider _serviceProvider;
 
-        public App(IUsageTrackerService usageTrackerService, ISettingsService settingsService, IServiceProvider serviceProvider)
+        public App(IUsageTrackerService usageTrackerService, ISettingsService settingsService, ICloudSyncService cloudSyncService, IServiceProvider serviceProvider)
         {
             InitializeComponent();
             _usageTrackerService = usageTrackerService;
             _settingsService = settingsService;
+            _cloudSyncService = cloudSyncService;
             _serviceProvider = serviceProvider;
 
             // Synchronously apply saved theme before window or pages are instantiated
@@ -24,8 +26,9 @@ namespace KopolArt.Mobile
                 _ => AppTheme.Unspecified
             };
 
-            // Initialize settings & theme on launch
+            // Initialize settings & cloud sync on launch
             _ = _settingsService.InitializeAsync();
+            _ = _cloudSyncService.InitializeAsync();
         }
 
         protected override Window CreateWindow(IActivationState? activationState)
@@ -45,6 +48,10 @@ namespace KopolArt.Mobile
             {
                 _usageTrackerService.PauseBrowsingTracking();
                 _usageTrackerService.RecordVisit();
+                if (_cloudSyncService.AutoSyncEnabled)
+                {
+                    _ = _cloudSyncService.SyncNowAsync(silent: true);
+                }
                 if (_settingsService.Settings.AutoClearCacheOnExit)
                 {
                     _ = _settingsService.ClearCacheAsync();
@@ -69,6 +76,10 @@ namespace KopolArt.Mobile
             base.OnSleep();
             _usageTrackerService.PauseBrowsingTracking();
             _usageTrackerService.RecordVisit();
+            if (_cloudSyncService.AutoSyncEnabled)
+            {
+                _ = _cloudSyncService.SyncNowAsync(silent: true);
+            }
             if (_settingsService.Settings.AutoClearCacheOnExit)
             {
                 _ = _settingsService.ClearCacheAsync();

@@ -35,6 +35,15 @@ namespace KopolArt.Mobile.Models
     [JsonSerializable(typeof(List<WallpaperPlaylistEntry>))]
     [JsonSerializable(typeof(WallpaperRotationInterval))]
     [JsonSerializable(typeof(WallpaperTarget))]
+    [JsonSerializable(typeof(AppAuthOtpRequest))]
+    [JsonSerializable(typeof(AppAuthOtpResponse))]
+    [JsonSerializable(typeof(AppAuthVerifyRequest))]
+    [JsonSerializable(typeof(AppAuthVerifyResponse))]
+    [JsonSerializable(typeof(AppSyncMetaResponse))]
+    [JsonSerializable(typeof(AppSyncUploadRequest))]
+    [JsonSerializable(typeof(AppSyncUploadResponse))]
+    [JsonSerializable(typeof(AppSyncDownloadResponse))]
+    [JsonSerializable(typeof(AppSyncErrorResponse))]
     public partial class AppJsonContext : JsonSerializerContext
     {
     }

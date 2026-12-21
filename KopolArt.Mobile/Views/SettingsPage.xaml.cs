@@ -8,18 +8,22 @@ namespace KopolArt.Mobile.Views
     {
         private readonly SettingsViewModel _viewModel;
         private readonly UpdateService _updateService;
+        private readonly ICloudSyncService _cloudSyncService;
 
-        public SettingsPage(SettingsViewModel viewModel, UpdateService updateService)
+        public SettingsPage(SettingsViewModel viewModel, UpdateService updateService, ICloudSyncService cloudSyncService)
         {
             InitializeComponent();
             _viewModel = viewModel;
             _updateService = updateService;
+            _cloudSyncService = cloudSyncService;
             BindingContext = _viewModel;
 
             LandscapeSafeAreaHelper.Attach(this);
 
             _viewModel.RequestShowUpdatePopup += OnRequestShowUpdatePopup;
+            _viewModel.RequestShowCloudLogin += OnRequestShowCloudLogin;
             _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+            CloudLoginOverlay.LoginSucceeded += OnCloudLoginSucceeded;
         }
 
         protected override void OnAppearing()
@@ -28,6 +32,7 @@ namespace KopolArt.Mobile.Views
             BottomNavBar?.Refresh();
             _viewModel.RefreshStorageMetrics();
             _viewModel.RefreshCompanionAppStatus();
+            _viewModel.RefreshCloudSyncState();
             _ = _viewModel.RefreshNotificationPermissionStateAsync();
             _ = _viewModel.CheckUpdateSilentlyAsync();
 
@@ -91,6 +96,26 @@ namespace KopolArt.Mobile.Views
                 GlowingBadge.CancelAnimations();
                 GlowingBadge.Opacity = 1.0;
             });
+        }
+
+        private void OnRequestShowCloudLogin(object? sender, EventArgs e)
+        {
+            MainThread.BeginInvokeOnMainThread(() => CloudLoginOverlay.Show(_cloudSyncService));
+        }
+
+        private async void OnCloudLoginSucceeded(object? sender, CloudVerifyResult result)
+        {
+            await _viewModel.HandleCloudLoginSucceededAsync(result);
+        }
+
+        protected override bool OnBackButtonPressed()
+        {
+            if (CloudLoginOverlay.IsVisible)
+            {
+                CloudLoginOverlay.Hide();
+                return true;
+            }
+            return base.OnBackButtonPressed();
         }
 
         private void OnRequestShowUpdatePopup(object? sender, (Models.UpdateInfo Info, List<Models.UpdateRelease> Releases) e)

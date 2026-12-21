@@ -157,15 +157,23 @@ public static class LabelSetup
             }
         }
 
-        float baseWidthPx = Math.Max(Math.Max(advanceWidth, visualWidth), textView.TextSize);
+        float baseWidthPx = Math.Max(advanceWidth, visualWidth);
         float safeSidePx = Math.Max(
             IconMinSafeSideMarginPx,
             TypedValue.ApplyDimension(ComplexUnitType.Dip, IconSafeSideMarginDp, metrics));
         float requiredContentPx = baseWidthPx + leftOverhang + rightOverhang + (safeSidePx * 2f);
         int desiredMinWidth = (int)Math.Ceiling(requiredContentPx) + textView.CompoundPaddingLeft + textView.CompoundPaddingRight;
 
-        if (label.HorizontalTextAlignment == Microsoft.Maui.TextAlignment.Start && glyphText.Length <= 2)
+        // Android TextView.TextAlignment (set to ViewStart by MAUI in RTL) overrides Gravity!
+        // Both TextAlignment.Center and GravityFlags.CenterHorizontal must be set so the glyph
+        // stays truly centered inside the widened clip rect instead of pinning to the right edge.
+        if (label.HorizontalTextAlignment != Microsoft.Maui.TextAlignment.End && glyphText.Length <= 2)
         {
+            if (textView.TextAlignment != global::Android.Views.TextAlignment.Center)
+            {
+                textView.TextAlignment = global::Android.Views.TextAlignment.Center;
+            }
+
             var verticalGravity = textView.Gravity & global::Android.Views.GravityFlags.VerticalGravityMask;
             var centeredGravity = verticalGravity | global::Android.Views.GravityFlags.CenterHorizontal;
             if (textView.Gravity != centeredGravity)

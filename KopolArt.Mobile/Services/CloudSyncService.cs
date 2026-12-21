@@ -1,0 +1,435 @@
+﻿using System.Diagnostics;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using KopolArt.Mobile.Models;
+
+namespace KopolArt.Mobile.Services;
+
+public sealed class CloudSyncService(
+    ISettingsService settingsService,
+    IBackupService backupService) : ICloudSyncService
+{
+    private const string TokenStorageKey = "kopolart_cloud_token_android";
+    private const string AppKey = "kopolart-android";
+    private static readonly TimeSpan AutoSyncDebounce = TimeSpan.FromSeconds(20);
+
+    private readonly HttpClient _httpClient = CreateHttpClient();
+    private readonly SemaphoreSlim _syncLock = new(1, 1);
+    private CancellationTokenSource? _debounceCts;
+    private string? _cachedToken;
+    private bool _tokenLoaded;
+    private bool _eventsSubscribed;
+    private bool _isApplyingRemote;
+    private bool _isSavingCloudMeta;
+
+    public bool IsSignedIn => !string.IsNullOrEmpty(_cachedToken);
+    public bool AutoSyncEnabled => IsSignedIn && settingsService.Settings.AutoCloudSyncEnabled;
+    public string? AccountLabel => settingsService.Settings.CloudAccountLabel;
+    public DateTime? LastSyncUtc => settingsService.Settings.LastCloudSyncUtc;
+
+    public event EventHandler? StateChanged;
+
+    private static HttpClient CreateHttpClient()
+    {
+        var client = new HttpClient { Timeout = TimeSpan.FromSeconds(25) };
+        client.DefaultRequestHeaders.UserAgent.ParseAdd(Constants.Network.AppUserAgent);
+        client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+        return client;
+    }
+
+    public async Task InitializeAsync()
+    {
+        if (!_eventsSubscribed)
+        {
+            _eventsSubscribed = true;
+            settingsService.SettingsChanged += (_, _) =>
+            {
+                if (!_isSavingCloudMeta)
+                    ScheduleAutoSync();
+            };
+        }
+
+        if (_tokenLoaded)
+            return;
+
+        _cachedToken = await ReadTokenSafeAsync().ConfigureAwait(false);
+        _tokenLoaded = true;
+        RaiseStateChanged();
+    }
+
+    public async Task<CloudOtpRequestResult> RequestOtpAsync(string contact)
+    {
+        try
+        {
+            var payload = new AppAuthOtpRequest { Contact = contact?.Trim() ?? string.Empty };
+            var json = JsonSerializer.Serialize(payload, AppJsonContext.Default.AppAuthOtpRequest);
+            using var content = new StringContent(json, Encoding.UTF8, "application/json");
+            using var response = await _httpClient.PostAsync(Constants.Urls.AppAuthRequestOtp, content).ConfigureAwait(false);
+            var body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+
+            var dto = string.IsNullOrWhiteSpace(body)
+                ? null
+                : JsonSerializer.Deserialize(body, AppJsonContext.Default.AppAuthOtpResponse);
+
+            if (!response.IsSuccessStatusCode || dto == null)
+            {
+                return new CloudOtpRequestResult(false, "error", null, 0, dto?.Message ?? "ارتباط با سرور کپل‌آرت برقرار نشد.");
+            }
+
+            bool ok = string.Equals(dto.Status, "ok", StringComparison.OrdinalIgnoreCase);
+            return new CloudOtpRequestResult(ok, dto.Status, dto.MaskedContact, dto.RemainingSeconds, dto.Message);
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[CloudSync] RequestOtp error: {ex.Message}");
+            return new CloudOtpRequestResult(false, "error", null, 0, "خطا در ارتباط با اینترنت. اتصال خود را بررسی کنید.");
+        }
+    }
+
+    public async Task<CloudVerifyResult> VerifyOtpAsync(string contact, string code)
+    {
+        try
+        {
+            string deviceName = $"{DeviceInfo.Current.Manufacturer} {DeviceInfo.Current.Model}".Trim();
+            if (string.IsNullOrWhiteSpace(deviceName))
+                deviceName = "Android Device";
+
+            var payload = new AppAuthVerifyRequest
+            {
+                Contact = contact?.Trim() ?? string.Empty,
+                Code = code?.Trim() ?? string.Empty,
+                AppKey = AppKey,
+                DeviceName = deviceName
+            };
+
+            var json = JsonSerializer.Serialize(payload, AppJsonContext.Default.AppAuthVerifyRequest);
+            using var content = new StringContent(json, Encoding.UTF8, "application/json");
+            using var response = await _httpClient.PostAsync(Constants.Urls.AppAuthVerifyOtp, content).ConfigureAwait(false);
+            var body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                return new CloudVerifyResult(false, false, null, null, TryReadErrorMessage(body) ?? "کد تایید نامعتبر یا منقضی شده است.");
+            }
+
+            var dto = JsonSerializer.Deserialize(body, AppJsonContext.Default.AppAuthVerifyResponse);
+            if (dto == null || string.IsNullOrWhiteSpace(dto.AccessToken))
+            {
+                return new CloudVerifyResult(false, false, null, null, "پاسخ سرور نامعتبر بود.");
+            }
+
+            await WriteTokenSafeAsync(dto.AccessToken).ConfigureAwait(false);
+            _cachedToken = dto.AccessToken;
+            _tokenLoaded = true;
+
+            var label = string.IsNullOrWhiteSpace(dto.MaskedContact) ? dto.DisplayName : dto.MaskedContact;
+            await SaveCloudSettingsAsync(s =>
+            {
+                s.CloudAccountLabel = label;
+                s.AutoCloudSyncEnabled = true;
+                s.LastCloudSyncHash = null;
+            }).ConfigureAwait(false);
+            RaiseStateChanged();
+
+            var meta = await CheckRemoteMetaAsync().ConfigureAwait(false);
+            return new CloudVerifyResult(true, meta.Exists, meta.UpdatedAtUtc, label, null);
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[CloudSync] VerifyOtp error: {ex.Message}");
+            return new CloudVerifyResult(false, false, null, null, "خطا در ارتباط با سرور کپل‌آرت.");
+        }
+    }
+
+    public async Task SetAutoSyncEnabledAsync(bool enabled)
+    {
+        await SaveCloudSettingsAsync(s => s.AutoCloudSyncEnabled = enabled && IsSignedIn).ConfigureAwait(false);
+        RaiseStateChanged();
+    }
+
+    public async Task<(bool Exists, DateTime? UpdatedAtUtc, long SizeBytes, string? ErrorMessage)> CheckRemoteMetaAsync()
+    {
+        await InitializeAsync().ConfigureAwait(false);
+        if (!IsSignedIn)
+            return (false, null, 0, "ابتدا وارد حساب کاربری کپل‌آرت شوید.");
+
+        try
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Get, $"{Constants.Urls.AppSyncMobileBase}/meta");
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _cachedToken);
+            using var response = await _httpClient.SendAsync(req).ConfigureAwait(false);
+
+            if (response.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                await ClearLocalSessionAsync().ConfigureAwait(false);
+                return (false, null, 0, "نشست شما منقضی شده است.");
+            }
+
+            if (!response.IsSuccessStatusCode)
+                return (false, null, 0, "دریافت اطلاعات بکاپ ابری ممکن نشد.");
+
+            var body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+            var dto = JsonSerializer.Deserialize(body, AppJsonContext.Default.AppSyncMetaResponse);
+            return dto == null
+                ? (false, null, 0, "پاسخ سرور نامعتبر بود.")
+                : (dto.Exists, dto.UpdatedAtUtc, dto.SizeBytes, null);
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[CloudSync] CheckMeta error: {ex.Message}");
+            return (false, null, 0, "خطا در ارتباط با اینترنت.");
+        }
+    }
+
+    public async Task<CloudSyncActionResult> SyncNowAsync(bool silent = false)
+    {
+        await InitializeAsync().ConfigureAwait(false);
+        if (!IsSignedIn)
+            return new CloudSyncActionResult(false, false, true, "وارد حساب کاربری نشده‌اید.");
+
+        if (!await _syncLock.WaitAsync(0).ConfigureAwait(false))
+            return new CloudSyncActionResult(true, true, false, null);
+
+        try
+        {
+            string payloadJson = await backupService.BuildBackupJsonAsync(forCloudSync: true).ConfigureAwait(false);
+            string hash = ComputeSha256Hex(payloadJson);
+
+            if (silent &&
+                !string.IsNullOrEmpty(settingsService.Settings.LastCloudSyncHash) &&
+                string.Equals(settingsService.Settings.LastCloudSyncHash, hash, StringComparison.OrdinalIgnoreCase))
+            {
+                return new CloudSyncActionResult(true, true, false, null);
+            }
+
+            var uploadReq = new AppSyncUploadRequest
+            {
+                SchemaVersion = 1,
+                AppVersion = AppInfo.Current.VersionString,
+                PayloadJson = payloadJson
+            };
+
+            var reqJson = JsonSerializer.Serialize(uploadReq, AppJsonContext.Default.AppSyncUploadRequest);
+            using var req = new HttpRequestMessage(HttpMethod.Put, Constants.Urls.AppSyncMobileBase)
+            {
+                Content = new StringContent(reqJson, Encoding.UTF8, "application/json")
+            };
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _cachedToken);
+
+            using var response = await _httpClient.SendAsync(req).ConfigureAwait(false);
+            var body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+
+            if (response.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                await ClearLocalSessionAsync().ConfigureAwait(false);
+                return new CloudSyncActionResult(false, false, true, "نشست شما منقضی شده است. لطفاً دوباره وارد شوید.");
+            }
+
+            if (!response.IsSuccessStatusCode)
+            {
+                return new CloudSyncActionResult(false, false, false, TryReadErrorMessage(body) ?? "ذخیره بکاپ ابری ناموفق بود.");
+            }
+
+            var dto = JsonSerializer.Deserialize(body, AppJsonContext.Default.AppSyncUploadResponse);
+            await SaveCloudSettingsAsync(s =>
+            {
+                s.LastCloudSyncHash = dto?.PayloadHash ?? hash;
+                s.LastCloudSyncUtc = dto?.UpdatedAtUtc ?? DateTime.UtcNow;
+            }).ConfigureAwait(false);
+            RaiseStateChanged();
+
+            return new CloudSyncActionResult(true, dto?.Unchanged ?? false, false, null);
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[CloudSync] SyncNow error: {ex.Message}");
+            return new CloudSyncActionResult(false, false, false, "خطا در ارتباط با اینترنت.");
+        }
+        finally
+        {
+            _syncLock.Release();
+        }
+    }
+
+    public async Task<CloudSyncActionResult> RestoreFromCloudAsync(bool overwrite)
+    {
+        await InitializeAsync().ConfigureAwait(false);
+        if (!IsSignedIn)
+            return new CloudSyncActionResult(false, false, true, "ابتدا وارد حساب کاربری شوید.");
+
+        await _syncLock.WaitAsync().ConfigureAwait(false);
+        _isApplyingRemote = true;
+        try
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Get, Constants.Urls.AppSyncMobileBase);
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _cachedToken);
+            using var response = await _httpClient.SendAsync(req).ConfigureAwait(false);
+            var body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+
+            if (response.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                await ClearLocalSessionAsync().ConfigureAwait(false);
+                return new CloudSyncActionResult(false, false, true, "نشست شما منقضی شده است.");
+            }
+
+            if (response.StatusCode == HttpStatusCode.NotFound)
+                return new CloudSyncActionResult(false, false, false, "بکاپ ابری برای حساب شما پیدا نشد.");
+
+            if (!response.IsSuccessStatusCode)
+                return new CloudSyncActionResult(false, false, false, TryReadErrorMessage(body) ?? "دریافت بکاپ ابری ناموفق بود.");
+
+            var dto = JsonSerializer.Deserialize(body, AppJsonContext.Default.AppSyncDownloadResponse);
+            if (dto == null || string.IsNullOrWhiteSpace(dto.PayloadJson))
+                return new CloudSyncActionResult(false, false, false, "محتوای بکاپ ابری نامعتبر است.");
+
+            bool applied = await backupService.ApplyBackupJsonAsync(dto.PayloadJson, overwrite).ConfigureAwait(false);
+            if (!applied)
+                return new CloudSyncActionResult(false, false, false, "بازگردانی اطلاعات بکاپ ناموفق بود.");
+
+            await SaveCloudSettingsAsync(s =>
+            {
+                s.LastCloudSyncHash = dto.PayloadHash;
+                s.LastCloudSyncUtc = dto.UpdatedAtUtc;
+            }).ConfigureAwait(false);
+            RaiseStateChanged();
+
+            return new CloudSyncActionResult(true, false, false, null);
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[CloudSync] Restore error: {ex.Message}");
+            return new CloudSyncActionResult(false, false, false, "خطا در بازیابی اطلاعات از ابر.");
+        }
+        finally
+        {
+            _isApplyingRemote = false;
+            _syncLock.Release();
+        }
+    }
+
+    public async Task SignOutAsync()
+    {
+        try
+        {
+            if (!string.IsNullOrEmpty(_cachedToken))
+            {
+                using var req = new HttpRequestMessage(HttpMethod.Post, Constants.Urls.AppAuthLogout);
+                req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _cachedToken);
+                using var _ = await _httpClient.SendAsync(req).ConfigureAwait(false);
+            }
+        }
+        catch
+        {
+            // Clear local session even when offline
+        }
+        finally
+        {
+            await ClearLocalSessionAsync().ConfigureAwait(false);
+        }
+    }
+
+    public void ScheduleAutoSync()
+    {
+        if (_isApplyingRemote || !AutoSyncEnabled)
+            return;
+
+        _debounceCts?.Cancel();
+        _debounceCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _debounceCts = cts;
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(AutoSyncDebounce, cts.Token).ConfigureAwait(false);
+                if (!cts.IsCancellationRequested && AutoSyncEnabled)
+                {
+                    await SyncNowAsync(silent: true).ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // newer change superseded
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[CloudSync] AutoSync error: {ex.Message}");
+            }
+        });
+    }
+
+    private async Task ClearLocalSessionAsync()
+    {
+        _debounceCts?.Cancel();
+        _cachedToken = null;
+        try { SecureStorage.Default.Remove(TokenStorageKey); } catch { }
+
+        await SaveCloudSettingsAsync(s =>
+        {
+            s.AutoCloudSyncEnabled = false;
+            s.CloudAccountLabel = null;
+            s.LastCloudSyncHash = null;
+        }).ConfigureAwait(false);
+        RaiseStateChanged();
+    }
+
+    private async Task SaveCloudSettingsAsync(Action<AppSettings> mutator)
+    {
+        _isSavingCloudMeta = true;
+        try
+        {
+            mutator(settingsService.Settings);
+            await settingsService.SaveSettingsAsync(settingsService.Settings).ConfigureAwait(false);
+        }
+        finally
+        {
+            _isSavingCloudMeta = false;
+        }
+    }
+
+    private static async Task<string?> ReadTokenSafeAsync()
+    {
+        try { return await SecureStorage.Default.GetAsync(TokenStorageKey).ConfigureAwait(false); }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[CloudSync] SecureStorage read error: {ex.Message}");
+            return null;
+        }
+    }
+
+    private static async Task WriteTokenSafeAsync(string token)
+    {
+        try { await SecureStorage.Default.SetAsync(TokenStorageKey, token).ConfigureAwait(false); }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[CloudSync] SecureStorage write error: {ex.Message}");
+        }
+    }
+
+    private static string? TryReadErrorMessage(string body)
+    {
+        if (string.IsNullOrWhiteSpace(body))
+            return null;
+        try
+        {
+            return JsonSerializer.Deserialize(body, AppJsonContext.Default.AppSyncErrorResponse)?.Message;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static string ComputeSha256Hex(string input)
+    {
+        var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(input));
+        return Convert.ToHexString(bytes).ToLowerInvariant();
+    }
+
+    private void RaiseStateChanged() =>
+        MainThread.BeginInvokeOnMainThread(() => StateChanged?.Invoke(this, EventArgs.Empty));
+}

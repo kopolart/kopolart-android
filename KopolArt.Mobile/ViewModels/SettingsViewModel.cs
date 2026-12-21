@@ -12,7 +12,10 @@ namespace KopolArt.Mobile.ViewModels
         private readonly UpdateService _updateService;
         private readonly ICustomAlertService _customAlertService;
         private readonly IBackupService _backupService;
+        private readonly ICloudSyncService? _cloudSyncService;
         private readonly IHomeScreenService? _homeScreenService;
+        private bool _isCloudSyncBusy;
+        private bool _isSyncingUi;
         private readonly INotificationPermissionService? _notificationPermissionService;
         private readonly INewContentNotifier? _newContentNotifier;
         private readonly IStoreRatingService? _storeRatingService;
@@ -241,6 +244,10 @@ namespace KopolArt.Mobile.ViewModels
         public ICommand OpenHistoryCommand { get; }
         public ICommand ExportBackupCommand { get; }
         public ICommand ImportBackupCommand { get; }
+        public ICommand CloudLoginCommand { get; }
+        public ICommand CloudSyncNowCommand { get; }
+        public ICommand CloudRestoreCommand { get; }
+        public ICommand CloudSignOutCommand { get; }
         public ICommand OpenOnboardingCommand { get; }
         public ICommand BackCommand { get; }
         public ICommand ChangeDownloadFolderCommand { get; }
@@ -273,6 +280,49 @@ namespace KopolArt.Mobile.ViewModels
         }
         public ICommand OpenCompanionAppCommand { get; }
 
+        public bool IsCloudSignedIn => _cloudSyncService?.IsSignedIn ?? false;
+
+        public bool AutoCloudSyncEnabled
+        {
+            get => _cloudSyncService?.AutoSyncEnabled ?? false;
+            set
+            {
+                if (_isSyncingUi || _cloudSyncService == null)
+                    return;
+
+                if (value && !_cloudSyncService.IsSignedIn)
+                {
+                    OnPropertyChanged(nameof(AutoCloudSyncEnabled));
+                    RequestShowCloudLogin?.Invoke(this, EventArgs.Empty);
+                    return;
+                }
+
+                _ = SetAutoCloudSyncAsync(value);
+            }
+        }
+
+        public string CloudSyncSubtitle
+        {
+            get
+            {
+                if (_cloudSyncService == null || !_cloudSyncService.IsSignedIn)
+                    return "برای همگام‌سازی خودکار با حساب کپل‌آرت وارد شوید";
+
+                var account = string.IsNullOrWhiteSpace(_cloudSyncService.AccountLabel)
+                    ? "حساب متصل"
+                    : _cloudSyncService.AccountLabel;
+
+                if (_cloudSyncService.LastSyncUtc.HasValue)
+                {
+                    var dateText = PersianFormatHelper.FormatPersianDate(_cloudSyncService.LastSyncUtc.Value);
+                    return $"{account} • آخرین همگام‌سازی: {dateText}".ToPersianDigits();
+                }
+
+                return $"{account} • آماده همگام‌سازی";
+            }
+        }
+
+        public event EventHandler? RequestShowCloudLogin;
         public event EventHandler<(UpdateInfo Info, List<UpdateRelease> Releases)>? RequestShowUpdatePopup;
 
         public SettingsViewModel(
@@ -281,6 +331,7 @@ namespace KopolArt.Mobile.ViewModels
             UpdateService updateService,
             ICustomAlertService customAlertService,
             IBackupService backupService,
+            ICloudSyncService? cloudSyncService = null,
             IDownloadFolderPickerService? downloadFolderPickerService = null,
             IDownloadHistoryService? downloadHistoryService = null,
             IHomeScreenService? homeScreenService = null,
@@ -296,6 +347,7 @@ namespace KopolArt.Mobile.ViewModels
             _updateService = updateService;
             _customAlertService = customAlertService;
             _backupService = backupService;
+            _cloudSyncService = cloudSyncService;
             _homeScreenService = homeScreenService;
             _notificationPermissionService = notificationPermissionService;
             _newContentNotifier = newContentNotifier;
@@ -334,6 +386,10 @@ namespace KopolArt.Mobile.ViewModels
                     SyncUiFromSettings();
                 }
             });
+            CloudLoginCommand = new Command(() => RequestShowCloudLogin?.Invoke(this, EventArgs.Empty));
+            CloudSyncNowCommand = new Command(async () => await OnCloudSyncNowAsync());
+            CloudRestoreCommand = new Command(async () => await OnCloudRestoreAsync());
+            CloudSignOutCommand = new Command(async () => await OnCloudSignOutAsync());
             OpenOnboardingCommand = new Command(async () => await Shell.Current.GoToAsync("OnboardingPage"));
             BackCommand = new Command(async () => await NavigationHelper.GoBackSafelyAsync());
             ChangeDownloadFolderCommand = new Command(async () => await ChangeDownloadFolderAsync());
@@ -356,8 +412,26 @@ namespace KopolArt.Mobile.ViewModels
                 }
             });
 
+            if (_cloudSyncService != null)
+            {
+                var weakThis = new WeakReference<SettingsViewModel>(this);
+                void OnCloudStateChanged(object? s, EventArgs _)
+                {
+                    if (weakThis.TryGetTarget(out var vm))
+                    {
+                        MainThread.BeginInvokeOnMainThread(vm.RefreshCloudSyncState);
+                    }
+                    else
+                    {
+                        cloudSyncService!.StateChanged -= OnCloudStateChanged;
+                    }
+                }
+                _cloudSyncService.StateChanged += OnCloudStateChanged;
+            }
+
             UpdateDownloadFolderState();
             RefreshStorageMetrics();
+            RefreshCloudSyncState();
             _ = RefreshNotificationPermissionStateAsync();
             _ = CheckUpdateSilentlyAsync();
         }
@@ -388,6 +462,7 @@ namespace KopolArt.Mobile.ViewModels
             OnPropertyChanged(nameof(AskBeforeDownload));
             OnPropertyChanged(nameof(ShowCompanionAppPromo));
             RefreshCompanionAppStatus();
+            RefreshCloudSyncState();
 
             UpdateDownloadFolderState();
             RefreshStorageMetrics();
@@ -401,6 +476,176 @@ namespace KopolArt.Mobile.ViewModels
             OnPropertyChanged(nameof(CompanionAppButtonText));
             OnPropertyChanged(nameof(CompanionAppSubtitle));
             OnPropertyChanged(nameof(CompanionAppBadgeText));
+        }
+
+        public void RefreshCloudSyncState()
+        {
+            _isSyncingUi = true;
+            try
+            {
+                OnPropertyChanged(nameof(IsCloudSignedIn));
+                OnPropertyChanged(nameof(AutoCloudSyncEnabled));
+                OnPropertyChanged(nameof(CloudSyncSubtitle));
+            }
+            finally
+            {
+                _isSyncingUi = false;
+            }
+        }
+
+        public async Task HandleCloudLoginSucceededAsync(CloudVerifyResult result)
+        {
+            RefreshCloudSyncState();
+            if (result.HasRemoteBackup)
+            {
+                string dateText = result.RemoteUpdatedAtUtc.HasValue
+                    ? PersianFormatHelper.FormatPersianDate(result.RemoteUpdatedAtUtc.Value).ToPersianDigits()
+                    : "نامشخص";
+
+                string choice = await _customAlertService.ShowChoiceAsync(
+                    "بکاپ ابری پیدا شد",
+                    $"یک بکاپ ابری برای حساب شما (آخرین ذخیره: {dateText}) در کپل‌آرت وجود دارد.\n\nچگونه می‌خواهید ادامه دهید؟",
+                    "ادغام هوشمند با اطلاعات فعلی",
+                    "بازیابی کامل از ابر");
+
+                if (string.Equals(choice, "primary", StringComparison.Ordinal))
+                {
+                    await ExecuteCloudRestoreAsync(overwrite: false);
+                    return;
+                }
+
+                if (string.Equals(choice, "secondary", StringComparison.Ordinal))
+                {
+                    await ExecuteCloudRestoreAsync(overwrite: true);
+                    return;
+                }
+            }
+
+            await OnCloudSyncNowAsync();
+        }
+
+        private async Task SetAutoCloudSyncAsync(bool enabled)
+        {
+            if (_cloudSyncService == null) return;
+            await _cloudSyncService.SetAutoSyncEnabledAsync(enabled);
+            if (enabled)
+            {
+                await _cloudSyncService.SyncNowAsync(silent: true);
+            }
+            RefreshCloudSyncState();
+        }
+
+        private async Task OnCloudSyncNowAsync()
+        {
+            if (_isCloudSyncBusy || _cloudSyncService == null) return;
+            if (!_cloudSyncService.IsSignedIn)
+            {
+                RequestShowCloudLogin?.Invoke(this, EventArgs.Empty);
+                return;
+            }
+
+            _isCloudSyncBusy = true;
+            try
+            {
+                var res = await _cloudSyncService.SyncNowAsync(silent: false);
+                RefreshCloudSyncState();
+
+                if (res.SessionExpired)
+                {
+                    RequestShowCloudLogin?.Invoke(this, EventArgs.Empty);
+                    return;
+                }
+
+                if (res.Succeeded)
+                {
+                    await _customAlertService.ShowAlertAsync(
+                        "همگام‌سازی موفق",
+                        res.Unchanged ? "اطلاعات شما از قبل با ابر هماهنگ بود." : "پشتیبان ابری با موفقیت در حساب کپل‌آرت ذخیره شد.",
+                        "بسیار عالی",
+                        AlertType.Success);
+                }
+                else
+                {
+                    await _customAlertService.ShowAlertAsync("خطای همگام‌سازی", res.ErrorMessage ?? "ذخیره بکاپ ابری ناموفق بود.", "تأیید", AlertType.Error);
+                }
+            }
+            finally
+            {
+                _isCloudSyncBusy = false;
+            }
+        }
+
+        private async Task OnCloudRestoreAsync()
+        {
+            if (_isCloudSyncBusy || _cloudSyncService == null) return;
+            if (!_cloudSyncService.IsSignedIn)
+            {
+                RequestShowCloudLogin?.Invoke(this, EventArgs.Empty);
+                return;
+            }
+
+            string choice = await _customAlertService.ShowChoiceAsync(
+                "بازیابی از ابر کپل‌آرت",
+                "نحوه بازگردانی بکاپ ابری را انتخاب کنید:",
+                "ادغام هوشمند",
+                "جایگزینی کامل");
+
+            if (string.IsNullOrEmpty(choice))
+                return;
+
+            await ExecuteCloudRestoreAsync(overwrite: string.Equals(choice, "secondary", StringComparison.Ordinal));
+        }
+
+        private async Task ExecuteCloudRestoreAsync(bool overwrite)
+        {
+            if (_cloudSyncService == null) return;
+            _isCloudSyncBusy = true;
+            try
+            {
+                var res = await _cloudSyncService.RestoreFromCloudAsync(overwrite);
+                RefreshCloudSyncState();
+                SyncUiFromSettings();
+
+                if (res.SessionExpired)
+                {
+                    RequestShowCloudLogin?.Invoke(this, EventArgs.Empty);
+                    return;
+                }
+
+                if (res.Succeeded)
+                {
+                    await _customAlertService.ShowAlertAsync(
+                        "بازیابی موفق",
+                        overwrite ? "تمام اطلاعات با موفقیت از ابر جایگزین شدند." : "اطلاعات ابری با موفقیت با داده‌های فعلی ادغام شدند.",
+                        "بسیار عالی",
+                        AlertType.Success);
+                }
+                else
+                {
+                    await _customAlertService.ShowAlertAsync("خطا در بازیابی", res.ErrorMessage ?? "بازیابی از ابر ناموفق بود.", "تأیید", AlertType.Error);
+                }
+            }
+            finally
+            {
+                _isCloudSyncBusy = false;
+            }
+        }
+
+        private async Task OnCloudSignOutAsync()
+        {
+            if (_cloudSyncService == null) return;
+            bool confirmed = await _customAlertService.ShowConfirmAsync(
+                "خروج از حساب ابری",
+                "با خروج از حساب، همگام‌سازی خودکار متوقف می‌شود اما اطلاعات محلی گوشی و بکاپ قبلی روی سرور دست‌نخورده می‌مانند.",
+                "خروج",
+                "انصراف",
+                AlertType.Warning);
+
+            if (!confirmed)
+                return;
+
+            await _cloudSyncService.SignOutAsync();
+            RefreshCloudSyncState();
         }
 
         public void RefreshStorageMetrics()

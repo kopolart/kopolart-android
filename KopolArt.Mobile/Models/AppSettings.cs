@@ -20,5 +20,9 @@
         public bool ShowCompanionAppPromo { get; set; } = true;
         public DateTime? CompanionAppPromoFirstSeenUtc { get; set; }
         public DateTime? CompanionAppPromoLastShownUtc { get; set; }
+        public bool AutoCloudSyncEnabled { get; set; }
+        public string? CloudAccountLabel { get; set; }
+        public DateTime? LastCloudSyncUtc { get; set; }
+        public string? LastCloudSyncHash { get; set; }
     }
 }

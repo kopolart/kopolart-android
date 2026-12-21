@@ -15,6 +15,10 @@
             public const string RangArtDirectDownload = "https://kopolart.ir/download-app/color-android";
             public const string UserLogin = "https://kopolart.ir/login";
             public const string UserRegister = "https://kopolart.ir/register";
+            public const string AppAuthRequestOtp = "https://kopolart.ir/api/app-auth/request-otp";
+            public const string AppAuthVerifyOtp = "https://kopolart.ir/api/app-auth/verify-otp";
+            public const string AppAuthLogout = "https://kopolart.ir/api/app-auth/logout";
+            public const string AppSyncMobileBase = "https://kopolart.ir/api/app-sync/kopolart-android";
             public const string UserProfileBase = "https://kopolart.ir/user/";
             public const string TopBarInfoUrl = "https://kopolart.ir/api/topbar-info";
 
