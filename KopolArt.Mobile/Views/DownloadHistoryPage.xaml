@@ -395,5 +395,9 @@
         <views:BottomNavBarView x:Name="BottomNavBar"
                                 Grid.Row="1"
                                 ActiveTab="Downloads" />
+
+        <views:CloudSyncLoginPopup x:Name="CloudLoginOverlay"
+                                   Grid.RowSpan="2"
+                                   ZIndex="998" />
     </Grid>
 </ContentPage>

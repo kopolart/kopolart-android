@@ -9,6 +9,7 @@ namespace KopolArt.Mobile.ViewModels
     {
         private readonly IBottomNavigationService _bottomNavigationService;
         private readonly IUserService _userService;
+        private readonly ICloudSyncService _cloudSyncService;
         private readonly UpdateService _updateService;
         private BottomNavTab _activeTab = BottomNavTab.None;
         private bool _isAttached;
@@ -24,10 +25,12 @@ namespace KopolArt.Mobile.ViewModels
         public BottomNavBarViewModel(
             IBottomNavigationService bottomNavigationService,
             IUserService userService,
+            ICloudSyncService cloudSyncService,
             UpdateService updateService)
         {
             _bottomNavigationService = bottomNavigationService;
             _userService = userService;
+            _cloudSyncService = cloudSyncService;
             _updateService = updateService;
 
             DashboardItem = new BottomNavItemModel
@@ -91,8 +94,12 @@ namespace KopolArt.Mobile.ViewModels
         {
             try
             {
-                var user = _userService.GetCurrentUser();
-                bool isLoggedIn = user != null && user.UserId > 0;
+                bool isLoggedIn = _cloudSyncService.IsSignedIn;
+                if (!isLoggedIn)
+                {
+                    var user = _userService.GetCurrentUser();
+                    isLoggedIn = user != null && user.UserId > 0;
+                }
                 AccountItem.Title = isLoggedIn ? "حساب من" : "ورود";
                 AccountItem.IconGlyph = isLoggedIn ? KopolArtFaIcons.User : KopolArtFaIcons.Login;
             }
@@ -114,6 +121,7 @@ namespace KopolArt.Mobile.ViewModels
             {
                 _isAttached = true;
                 _updateService.UpdateAvailabilityChanged += OnUpdateAvailabilityChanged;
+                _cloudSyncService.StateChanged += OnCloudSyncStateChanged;
             }
 
             RefreshState();
@@ -126,6 +134,12 @@ namespace KopolArt.Mobile.ViewModels
 
             _isAttached = false;
             _updateService.UpdateAvailabilityChanged -= OnUpdateAvailabilityChanged;
+            _cloudSyncService.StateChanged -= OnCloudSyncStateChanged;
+        }
+
+        private void OnCloudSyncStateChanged(object? sender, EventArgs e)
+        {
+            MainThread.BeginInvokeOnMainThread(RefreshUserState);
         }
 
         private void OnUpdateAvailabilityChanged(object? sender, bool hasUpdate)

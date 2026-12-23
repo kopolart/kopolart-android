@@ -1,9 +1,12 @@
-using KopolArt.Mobile.Models;
+﻿using KopolArt.Mobile.Models;
 using KopolArt.Mobile.Views;
 
 namespace KopolArt.Mobile.Services
 {
-    public class BottomNavigationService(ISettingsService settingsService, IUserService userService)
+    public class BottomNavigationService(
+        ISettingsService settingsService,
+        IUserService userService,
+        ICloudSyncService cloudSyncService)
         : IBottomNavigationService
     {
         private bool _isNavigating;
@@ -31,14 +34,37 @@ namespace KopolArt.Mobile.Services
                         break;
 
                     case BottomNavTab.Account:
-                        var currentUser = userService.GetCurrentUser();
-                        if (currentUser != null && currentUser.UserId > 0)
+                        await cloudSyncService.InitializeAsync();
+                        if (cloudSyncService.IsSignedIn)
                         {
-                            await NavigateToBrowserAsync($"{Constants.Urls.UserProfileBase}{currentUser.UserId}");
+                            if (cloudSyncService.UserId > 0)
+                            {
+                                await NavigateToBrowserAsync($"{Constants.Urls.UserProfileBase}{cloudSyncService.UserId}");
+                            }
+                            else
+                            {
+                                await NavigateToPrimaryNativeRouteAsync(nameof(SettingsPage));
+                            }
                         }
                         else
                         {
-                            await NavigateToBrowserAsync(Constants.Urls.UserLogin);
+                            var currentUser = userService.GetCurrentUser();
+                            if (currentUser != null && currentUser.UserId > 0)
+                            {
+                                await NavigateToBrowserAsync($"{Constants.Urls.UserProfileBase}{currentUser.UserId}");
+                            }
+                            else if (Shell.Current.CurrentPage is ICloudLoginHost host)
+                            {
+                                MainThread.BeginInvokeOnMainThread(() => host.ShowNativeCloudLogin(startOnRegister: false));
+                            }
+                            else
+                            {
+                                await Shell.Current.GoToAsync("//DashboardPage", animate: false);
+                                if (Shell.Current.CurrentPage is ICloudLoginHost dashHost)
+                                {
+                                    MainThread.BeginInvokeOnMainThread(() => dashHost.ShowNativeCloudLogin(startOnRegister: false));
+                                }
+                            }
                         }
                         break;
 

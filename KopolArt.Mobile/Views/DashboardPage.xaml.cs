@@ -1,22 +1,36 @@
 ﻿using KopolArt.Mobile.Helpers;
 using KopolArt.Mobile.Platforms.Android;
+using KopolArt.Mobile.Services;
 using KopolArt.Mobile.ViewModels;
 
 namespace KopolArt.Mobile.Views
 {
-    public partial class DashboardPage : ContentPage
+    public partial class DashboardPage : ContentPage, ICloudLoginHost
     {
         private static bool _hasLoadedOnce = false;
         private static bool _hasAnimatedWelcome = false;
         private readonly DashboardViewModel _viewModel;
+        private readonly ICloudSyncService _cloudSyncService;
+        private readonly ICustomAlertService _customAlertService;
+        private readonly ISettingsService _settingsService;
         private DateTime _lastBackPress = DateTime.MinValue;
         private CancellationTokenSource? _periodicRefreshCts;
 
-        public DashboardPage(DashboardViewModel viewModel)
+        public DashboardPage(
+            DashboardViewModel viewModel,
+            ICloudSyncService cloudSyncService,
+            ICustomAlertService customAlertService,
+            ISettingsService settingsService)
         {
             InitializeComponent();
             _viewModel = viewModel;
+            _cloudSyncService = cloudSyncService;
+            _customAlertService = customAlertService;
+            _settingsService = settingsService;
             BindingContext = _viewModel;
+
+            _viewModel.RequestShowCloudLogin += OnRequestShowCloudLogin;
+            CloudLoginOverlay.LoginSucceeded += OnCloudLoginSucceeded;
 
             LandscapeSafeAreaHelper.Attach(this);
 
@@ -77,6 +91,7 @@ namespace KopolArt.Mobile.Views
         {
             base.OnAppearing();
             _viewModel.AttachDashboardEvents();
+            _ = EnsureCloudSyncInitializedAsync();
             _viewModel.RefreshDashboardInfo();
             _viewModel.RefreshCompanionAppStatus();
             BottomNavBar?.Refresh();
@@ -253,17 +268,21 @@ namespace KopolArt.Mobile.Views
                     return;
                 }
 
-                await TryShowStartupCompanionPromoAsync();
+                bool showedCompanionPromo = await TryShowStartupCompanionPromoAsync();
+                if (!showedCompanionPromo)
+                {
+                    await TryShowCloudLoginNudgeAsync();
+                }
             }
         }
 
-        private async Task TryShowStartupCompanionPromoAsync()
+        private async Task<bool> TryShowStartupCompanionPromoAsync()
         {
             try
             {
                 var companionService = _viewModel.CompanionAppService;
                 if (companionService == null)
-                    return;
+                    return false;
 
                 if (await companionService.ShouldShowStartupPromoAsync())
                 {
@@ -272,12 +291,53 @@ namespace KopolArt.Mobile.Views
                     {
                         CompanionAppPromoOverlay?.Show(companionService);
                     });
+                    return true;
                 }
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[DashboardPage] Companion promo error: {ex.Message}");
             }
+            return false;
+        }
+
+        private async Task TryShowCloudLoginNudgeAsync()
+        {
+            try
+            {
+                await _cloudSyncService.InitializeAsync();
+                if (!_cloudSyncService.ShouldShowLoginNudge(_settingsService.Settings.AppLaunchCount))
+                    return;
+
+                _cloudSyncService.MarkLoginNudgeShown();
+                await Task.Delay(350);
+
+                string? choice = await _customAlertService.ShowChoiceAsync(
+                    "حفظ امن اطلاعات در فضای ابری",
+                    "با ورود یا ثبت‌نام سریع در حساب کپل‌آرت، نشان‌ها، تنظیمات و اطلاعات برنامه شما به‌صورت خودکار در فضای ابری ذخیره می‌شوند تا با تعویض یا حذف برنامه از دست نروند.",
+                    "ورود / ثبت‌نام سریع",
+                    "دیگر نشان نده",
+                    "فعلاً نه",
+                    Models.AlertType.Info);
+
+                if (string.Equals(choice, "primary", StringComparison.Ordinal))
+                {
+                    ShowNativeCloudLogin(startOnRegister: false);
+                }
+                else if (string.Equals(choice, "secondary", StringComparison.Ordinal))
+                {
+                    _cloudSyncService.DismissLoginNudgePermanently();
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[DashboardPage] Cloud login nudge error: {ex.Message}");
+            }
+        }
+
+        public void ShowNativeCloudLogin(bool startOnRegister = false)
+        {
+            MainThread.BeginInvokeOnMainThread(() => CloudLoginOverlay.Show(_cloudSyncService, startOnRegister));
         }
 
         private static async Task<bool> TryPromptStoreRatingAsync()
@@ -371,6 +431,12 @@ namespace KopolArt.Mobile.Views
 
         protected override bool OnBackButtonPressed()
         {
+            if (CloudLoginOverlay != null && CloudLoginOverlay.IsVisible)
+            {
+                CloudLoginOverlay.Hide();
+                return true;
+            }
+
             if (CompanionAppPromoOverlay != null && CompanionAppPromoOverlay.IsVisible)
             {
                 CompanionAppPromoOverlay.Hide();
@@ -393,6 +459,29 @@ namespace KopolArt.Mobile.Views
 #endif
 
             return true; // Cancel first back press
+        }
+
+        private async Task EnsureCloudSyncInitializedAsync()
+        {
+            try
+            {
+                await _cloudSyncService.InitializeAsync();
+                MainThread.BeginInvokeOnMainThread(_viewModel.RefreshUserInfo);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[DashboardPage] CloudSync init error: {ex.Message}");
+            }
+        }
+
+        private void OnRequestShowCloudLogin(object? sender, bool startOnRegister)
+        {
+            MainThread.BeginInvokeOnMainThread(() => CloudLoginOverlay.Show(_cloudSyncService, startOnRegister));
+        }
+
+        private async void OnCloudLoginSucceeded(object? sender, CloudVerifyResult result)
+        {
+            await _viewModel.HandleCloudLoginSucceededAsync(result);
         }
 
         private void ScrollSearchToTop()

@@ -18,7 +18,7 @@
 
         <Border x:Name="LoginCard"
                 Style="{StaticResource PopupCardBorderStyle}"
-                MaximumHeightRequest="460">
+                MaximumHeightRequest="560">
             <ScrollView VerticalScrollBarVisibility="Never" HorizontalOptions="Fill" VerticalOptions="Center">
                 <VerticalStackLayout Padding="22,18,22,22"
                                      Spacing="12"
@@ -41,7 +41,8 @@
                            HeightRequest="58"
                            HorizontalOptions="Center" />
 
-                    <Label Text="ورود به حساب کاربری کپل‌آرت"
+                    <Label x:Name="TitleLabel"
+                           Text="ورود به حساب کاربری کپل‌آرت"
                            Style="{StaticResource PopupTitleLabelStyle}" />
 
                     <Label x:Name="SubtitleLabel"
@@ -52,7 +53,7 @@
                            HorizontalTextAlignment="Center"
                            LineBreakMode="WordWrap" />
 
-                    <!-- Step 1 -->
+                    <!-- Step 1: Unified Sign-In / Sign-Up -->
                     <VerticalStackLayout x:Name="StepOnePanel" Spacing="10">
                         <Border StrokeShape="RoundRectangle 12"
                                 StrokeThickness="1"
@@ -70,19 +71,107 @@
                         </Border>
 
                         <Button x:Name="SendOtpButton"
-                                Text="ارسال کد تایید ۴ رقمی"
+                                Text="ادامه و دریافت کد تایید"
                                 Style="{StaticResource LuxuryPrimaryButtonStyle}"
                                 HeightRequest="46"
                                 Clicked="OnSendOtpClicked" />
 
-                        <Button Text="حساب ندارید؟ ثبت‌نام در کپل‌آرت"
+                        <Button Text="حساب ندارید؟ ثبت‌نام سریع"
                                 Style="{StaticResource LuxuryGhostButtonStyle}"
                                 HeightRequest="40"
                                 FontSize="12"
-                                Clicked="OnRegisterClicked" />
+                                Clicked="OnOpenRegisterClicked" />
                     </VerticalStackLayout>
 
-                    <!-- Step 2 -->
+                    <!-- Step 1.5: Quick In-App Registration -->
+                    <VerticalStackLayout x:Name="StepRegisterPanel" Spacing="10" IsVisible="False">
+                        <Border StrokeShape="RoundRectangle 12"
+                                StrokeThickness="1"
+                                Stroke="{AppThemeBinding Light={StaticResource CardBorderLight}, Dark={StaticResource CardBorderDark}}"
+                                BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}"
+                                Padding="12,4">
+                            <Entry x:Name="RegisterNameEntry"
+                                   Placeholder="نام و نام خانوادگی (فارسی)"
+                                   HorizontalTextAlignment="Center"
+                                   FontFamily="KopolFontBold"
+                                   FontSize="13.5"
+                                   MaxLength="75"
+                                   ClearButtonVisibility="WhileEditing" />
+                        </Border>
+
+                        <Border StrokeShape="RoundRectangle 12"
+                                StrokeThickness="1"
+                                Stroke="{AppThemeBinding Light={StaticResource CardBorderLight}, Dark={StaticResource CardBorderDark}}"
+                                BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}"
+                                Padding="12,4">
+                            <Entry x:Name="RegisterEmailEntry"
+                                   Placeholder="ایمیل (example@email.com)"
+                                   Keyboard="Email"
+                                   FlowDirection="LeftToRight"
+                                   HorizontalTextAlignment="Center"
+                                   FontFamily="KopolFontBold"
+                                   FontSize="13.5"
+                                   MaxLength="100"
+                                   ClearButtonVisibility="WhileEditing" />
+                        </Border>
+
+                        <Border StrokeShape="RoundRectangle 12"
+                                StrokeThickness="1"
+                                Stroke="{AppThemeBinding Light={StaticResource CardBorderLight}, Dark={StaticResource CardBorderDark}}"
+                                BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}"
+                                Padding="12,4">
+                            <Entry x:Name="RegisterPhoneEntry"
+                                   Placeholder="شماره موبایل اختیاری (09...)"
+                                   Keyboard="Telephone"
+                                   FlowDirection="LeftToRight"
+                                   HorizontalTextAlignment="Center"
+                                   FontFamily="KopolFontBold"
+                                   FontSize="13.5"
+                                   MaxLength="15"
+                                   ClearButtonVisibility="WhileEditing" />
+                        </Border>
+
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6" VerticalOptions="Center">
+                            <CheckBox x:Name="AcceptTermsCheckBox"
+                                      Grid.Column="0"
+                                      Color="{AppThemeBinding Light={StaticResource BrandPrimary}, Dark={StaticResource BrandPrimaryDark}}"
+                                      VerticalOptions="Center" />
+                            <Label Grid.Column="1"
+                                   Text="قوانین و مقررات کپل‌آرت را می‌پذیرم"
+                                   FontFamily="KopolFontMedium"
+                                   FontSize="12"
+                                   VerticalOptions="Center">
+                                <Label.GestureRecognizers>
+                                    <TapGestureRecognizer Tapped="OnToggleTermsTapped" />
+                                </Label.GestureRecognizers>
+                            </Label>
+                            <Label Grid.Column="2"
+                                   Text="مشاهده قوانین"
+                                   FontFamily="KopolFontBold"
+                                   FontSize="11.5"
+                                   TextDecorations="Underline"
+                                   TextColor="{AppThemeBinding Light={StaticResource BrandPrimary}, Dark={StaticResource BrandPrimaryDark}}"
+                                   VerticalOptions="Center">
+                                <Label.GestureRecognizers>
+                                    <TapGestureRecognizer Tapped="OnOpenTermsTapped" />
+                                </Label.GestureRecognizers>
+                            </Label>
+                        </Grid>
+
+                        <Button x:Name="RegisterSubmitButton"
+                                Text="ساخت حساب و ارسال کد تایید"
+                                Style="{StaticResource LuxuryPrimaryButtonStyle}"
+                                HeightRequest="46"
+                                Clicked="OnRegisterSubmitClicked" />
+
+                        <Button Text="بازگشت به ورود"
+                                Style="{StaticResource LuxuryGhostButtonStyle}"
+                                HeightRequest="40"
+                                FontSize="12"
+                                Clicked="OnChangeContactClicked" />
+                    </VerticalStackLayout>
+
+                    <!-- Step 2: 4-Digit OTP -->
                     <VerticalStackLayout x:Name="StepTwoPanel" Spacing="10" IsVisible="False">
                         <Label x:Name="SentToLabel"
                                FontFamily="KopolFontMedium"

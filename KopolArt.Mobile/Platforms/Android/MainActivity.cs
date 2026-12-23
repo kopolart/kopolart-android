@@ -84,16 +84,10 @@ namespace KopolArt.Mobile.Platforms.Android
             ExtractDeepLinkUrl(Intent);
             ExtractShortcutAction(Intent);
             ExtractUpdateNotificationAction(Intent);
-            // Set window background immediately based on preference to avoid white/light flash
+            // Set window background immediately based on effective app/system theme to avoid flash
             try
             {
-                var themeMode = Preferences.Get(Constants.Keys.AppThemeMode, "System");
-                bool isDarkInit = themeMode switch
-                {
-                    "Dark" => true,
-                    "Light" => false,
-                    _ => Preferences.Get(Constants.Keys.AppThemeIsDark, IsSystemInDarkMode())
-                };
+                bool isDarkInit = ResolveEffectiveDarkMode();
                 var initHex = isDarkInit ? Constants.Theme.DarkColor : Constants.Theme.LightColor;
                 var initColor = global::Android.Graphics.Color.ParseColor(initHex);
                 Window?.SetBackgroundDrawable(new global::Android.Graphics.Drawables.ColorDrawable(initColor));
@@ -126,11 +120,8 @@ namespace KopolArt.Mobile.Platforms.Android
             // Schedule periodic 48-hour background update check
             UpdateCheckScheduler.SchedulePeriodicCheck(this, UpdateCheckScheduler.DefaultIntervalHours);
 
-            // Apply initial status/navigation bar colors based on cached preference or theme cookie
-            bool isDark = Preferences.ContainsKey(Constants.Keys.AppThemeIsDark)
-                ? Preferences.Get(Constants.Keys.AppThemeIsDark, false)
-                : IsDarkModeFromCookie();
-            ApplyThemeColors(isDark);
+            // Apply initial status/navigation bar colors based on effective app/system theme
+            ApplyThemeColors(ResolveEffectiveDarkMode());
         }
 
 

@@ -322,6 +322,9 @@ namespace KopolArt.Mobile.ViewModels
         private readonly ISearchHistoryService _searchHistoryService;
         private readonly IBottomNavigationService? _bottomNavigationService;
         private readonly ICompanionAppService? _companionAppService;
+        private readonly ICloudSyncService? _cloudSyncService;
+
+        public event EventHandler<bool>? RequestShowCloudLogin;
 
         public ICompanionAppService? CompanionAppService => _companionAppService;
         public string CompanionAppButtonText => _companionAppService?.ActionButtonText ?? "دریافت و نصب";
@@ -353,7 +356,8 @@ namespace KopolArt.Mobile.ViewModels
             IRssFeedService? rssFeedService = null,
             ISearchHistoryService? searchHistoryService = null,
             IBottomNavigationService? bottomNavigationService = null,
-            ICompanionAppService? companionAppService = null)
+            ICompanionAppService? companionAppService = null,
+            ICloudSyncService? cloudSyncService = null)
         {
             _settingsService = settingsService;
 
@@ -377,6 +381,7 @@ namespace KopolArt.Mobile.ViewModels
             _searchHistoryService = searchHistoryService ?? new SearchHistoryService();
             _bottomNavigationService = bottomNavigationService;
             _companionAppService = companionAppService;
+            _cloudSyncService = cloudSyncService;
 
             OpenCompanionAppCommand = new Command(async () =>
             {
@@ -397,20 +402,54 @@ namespace KopolArt.Mobile.ViewModels
                 {
                     await NavigateToBrowserAsync($"{Constants.Urls.UserProfileBase}{UserId}");
                 }
+                else
+                {
+                    await Shell.Current.GoToAsync("SettingsPage");
+                }
 
             });
 
-            OpenLoginCommand = new Command(async () => await NavigateToBrowserAsync(Constants.Urls.UserLogin));
+            OpenLoginCommand = new Command(async () =>
+            {
+                if (_cloudSyncService != null)
+                {
+                    RequestShowCloudLogin?.Invoke(this, false);
+                }
+                else
+                {
+                    await NavigateToBrowserAsync(Constants.Urls.UserLogin);
+                }
+            });
 
-            OpenRegisterCommand = new Command(async () => await NavigateToBrowserAsync(Constants.Urls.UserRegister));
+            OpenRegisterCommand = new Command(async () =>
+            {
+                if (_cloudSyncService != null)
+                {
+                    RequestShowCloudLogin?.Invoke(this, true);
+                }
+                else
+                {
+                    await NavigateToBrowserAsync(Constants.Urls.UserRegister);
+                }
+            });
 
             DateCardTappedCommand = new Command(async () =>
             {
-                if (IsUserLoggedIn && UserId > 0)
+                if (IsUserLoggedIn)
                 {
-                    await NavigateToBrowserAsync($"{Constants.Urls.UserProfileBase}{UserId}");
+                    if (UserId > 0)
+                    {
+                        await NavigateToBrowserAsync($"{Constants.Urls.UserProfileBase}{UserId}");
+                    }
+                    else
+                    {
+                        await Shell.Current.GoToAsync("SettingsPage");
+                    }
                 }
-
+                else if (_cloudSyncService != null)
+                {
+                    RequestShowCloudLogin?.Invoke(this, false);
+                }
                 else
                 {
                     await NavigateToBrowserAsync(Constants.Urls.UserLogin);
@@ -522,6 +561,10 @@ namespace KopolArt.Mobile.ViewModels
             if (_dashboardEventsAttached) return;
             _dashboardEventsAttached = true;
             Connectivity.ConnectivityChanged += OnConnectivityChanged;
+            if (_cloudSyncService != null)
+            {
+                _cloudSyncService.StateChanged += OnCloudSyncStateChanged;
+            }
             if (Application.Current != null)
             {
                 Application.Current.RequestedThemeChanged += OnRequestedThemeChanged;
@@ -533,10 +576,53 @@ namespace KopolArt.Mobile.ViewModels
             if (!_dashboardEventsAttached) return;
             _dashboardEventsAttached = false;
             Connectivity.ConnectivityChanged -= OnConnectivityChanged;
+            if (_cloudSyncService != null)
+            {
+                _cloudSyncService.StateChanged -= OnCloudSyncStateChanged;
+            }
             if (Application.Current != null)
             {
                 Application.Current.RequestedThemeChanged -= OnRequestedThemeChanged;
             }
+        }
+
+        private void OnCloudSyncStateChanged(object? sender, EventArgs e)
+        {
+            MainThread.BeginInvokeOnMainThread(RefreshUserInfo);
+        }
+
+        public async Task HandleCloudLoginSucceededAsync(CloudVerifyResult result)
+        {
+            RefreshUserInfo();
+            if (_cloudSyncService == null)
+                return;
+
+            if (result.HasRemoteBackup)
+            {
+                string dateText = result.RemoteUpdatedAtUtc.HasValue
+                    ? PersianFormatHelper.FormatPersianDate(result.RemoteUpdatedAtUtc.Value).ToPersianDigits()
+                    : "نامشخص";
+
+                string? choice = await _customAlertService.ShowChoiceAsync(
+                    "بکاپ ابری پیدا شد",
+                    $"یک بکاپ ابری برای حساب شما (آخرین ذخیره: {dateText}) در کپل‌آرت وجود دارد.\n\nچگونه می‌خواهید ادامه دهید؟",
+                    "ادغام هوشمند با اطلاعات فعلی",
+                    "بازیابی کامل از ابر");
+
+                if (string.Equals(choice, "primary", StringComparison.Ordinal))
+                {
+                    await _cloudSyncService.RestoreFromCloudAsync(overwrite: false);
+                    return;
+                }
+
+                if (string.Equals(choice, "secondary", StringComparison.Ordinal))
+                {
+                    await _cloudSyncService.RestoreFromCloudAsync(overwrite: true);
+                    return;
+                }
+            }
+
+            await _cloudSyncService.SyncNowAsync(silent: true);
         }
 
         private void OnConnectivityChanged(object? sender, ConnectivityChangedEventArgs e)
@@ -802,10 +888,30 @@ namespace KopolArt.Mobile.ViewModels
             }
         }
 
-        private void RefreshUserInfo()
+        public void RefreshUserInfo()
         {
             try
             {
+                if (_cloudSyncService is { IsSignedIn: true })
+                {
+                    UserId = _cloudSyncService.UserId;
+                    var cloudName = !string.IsNullOrWhiteSpace(_cloudSyncService.DisplayName)
+                        ? _cloudSyncService.DisplayName.Trim()
+                        : (!string.IsNullOrWhiteSpace(_cloudSyncService.AccountLabel)
+                            ? _cloudSyncService.AccountLabel.Trim()
+                            : "کاربر");
+
+                    if (cloudName.Length > 20)
+                    {
+                        cloudName = cloudName.Substring(0, 18) + "...";
+                    }
+
+                    UserGreetingText = $"{cloudName} عزیز خوش آمدی!";
+                    IsUserLoggedIn = true;
+                    IsUserNotLoggedIn = false;
+                    return;
+                }
+
                 var currentUser = _userService.GetCurrentUser();
 
                 if (currentUser != null && currentUser.UserId > 0)

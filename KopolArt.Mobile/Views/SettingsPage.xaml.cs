@@ -1,10 +1,10 @@
-using KopolArt.Mobile.Helpers;
+﻿using KopolArt.Mobile.Helpers;
 using KopolArt.Mobile.Services;
 using KopolArt.Mobile.ViewModels;
 
 namespace KopolArt.Mobile.Views
 {
-    public partial class SettingsPage : ContentPage
+    public partial class SettingsPage : ContentPage, ICloudLoginHost
     {
         private readonly SettingsViewModel _viewModel;
         private readonly UpdateService _updateService;
@@ -98,9 +98,14 @@ namespace KopolArt.Mobile.Views
             });
         }
 
+        public void ShowNativeCloudLogin(bool startOnRegister = false)
+        {
+            MainThread.BeginInvokeOnMainThread(() => CloudLoginOverlay.Show(_cloudSyncService, startOnRegister));
+        }
+
         private void OnRequestShowCloudLogin(object? sender, EventArgs e)
         {
-            MainThread.BeginInvokeOnMainThread(() => CloudLoginOverlay.Show(_cloudSyncService));
+            ShowNativeCloudLogin(startOnRegister: false);
         }
 
         private async void OnCloudLoginSucceeded(object? sender, CloudVerifyResult result)

@@ -5,6 +5,14 @@ public sealed class AppAuthOtpRequest
     public string Contact { get; set; } = string.Empty;
 }
 
+public sealed class AppAuthRegisterRequest
+{
+    public string Name { get; set; } = string.Empty;
+    public string Email { get; set; } = string.Empty;
+    public string? PhoneNumber { get; set; }
+    public bool AcceptTerms { get; set; }
+}
+
 public sealed class AppAuthOtpResponse
 {
     public string Status { get; set; } = string.Empty;

@@ -48,6 +48,7 @@ namespace KopolArt.Mobile.Platforms.Android.Services
                 .SetContentTitle(title)
                 .SetContentText(contentText)
                 .SetSmallIcon(Resource.Drawable.ic_stat_download)
+                .SetColor(global::Android.Graphics.Color.ParseColor(Constants.Theme.NotificationAccentColor))
                 .SetOnlyAlertOnce(true)
                 .SetOngoing(true)
                 .SetPriority(NotificationCompat.PriorityLow)!;
@@ -72,7 +73,7 @@ namespace KopolArt.Mobile.Platforms.Android.Services
                     PendingIntentFlags.UpdateCurrent | PendingIntentFlags.Immutable);
 
                 string actionLabel = isPaused ? "ادامه" : "توقف";
-                builder.AddAction(isPaused ? Resource.Drawable.ic_stat_download : Resource.Drawable.ic_stat_download_done, actionLabel, actionPendingIntent);
+                builder.AddAction(isPaused ? Resource.Drawable.ic_stat_download : Resource.Drawable.ic_stat_pause, actionLabel, actionPendingIntent);
             }
             catch (Exception ex)
             {
@@ -92,7 +93,7 @@ namespace KopolArt.Mobile.Platforms.Android.Services
                     cancelIntent,
                     PendingIntentFlags.UpdateCurrent | PendingIntentFlags.Immutable);
 
-                builder.AddAction(Resource.Drawable.ic_stat_content, "لغو", cancelPendingIntent);
+                builder.AddAction(Resource.Drawable.ic_stat_cancel, "لغو", cancelPendingIntent);
             }
             catch (Exception ex)
             {
@@ -130,6 +131,7 @@ namespace KopolArt.Mobile.Platforms.Android.Services
                 .SetContentTitle(title)
                 .SetContentText($"{fileName} با موفقیت دریافت شد.")
                 .SetSmallIcon(Resource.Drawable.ic_stat_download_done)
+                .SetColor(global::Android.Graphics.Color.ParseColor(Constants.Theme.NotificationAccentColor))
                 .SetAutoCancel(true)
                 .SetOngoing(false)
                 .SetPriority(NotificationCompat.PriorityDefault)!;

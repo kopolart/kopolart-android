@@ -25,12 +25,15 @@ public interface ICloudSyncService
     bool IsSignedIn { get; }
     bool AutoSyncEnabled { get; }
     string? AccountLabel { get; }
+    int UserId { get; }
+    string? DisplayName { get; }
     DateTime? LastSyncUtc { get; }
 
     event EventHandler? StateChanged;
 
     Task InitializeAsync();
     Task<CloudOtpRequestResult> RequestOtpAsync(string contact);
+    Task<CloudOtpRequestResult> RegisterAsync(string name, string email, string? phoneNumber, bool acceptTerms);
     Task<CloudVerifyResult> VerifyOtpAsync(string contact, string code);
     Task SetAutoSyncEnabledAsync(bool enabled);
     Task<CloudSyncActionResult> SyncNowAsync(bool silent = false);
@@ -38,4 +41,7 @@ public interface ICloudSyncService
     Task<(bool Exists, DateTime? UpdatedAtUtc, long SizeBytes, string? ErrorMessage)> CheckRemoteMetaAsync();
     Task SignOutAsync();
     void ScheduleAutoSync();
+    bool ShouldShowLoginNudge(int launchCount);
+    void MarkLoginNudgeShown();
+    void DismissLoginNudgePermanently();
 }

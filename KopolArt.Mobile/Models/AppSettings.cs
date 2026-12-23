@@ -22,6 +22,8 @@
         public DateTime? CompanionAppPromoLastShownUtc { get; set; }
         public bool AutoCloudSyncEnabled { get; set; }
         public string? CloudAccountLabel { get; set; }
+        public int CloudUserId { get; set; }
+        public string? CloudDisplayName { get; set; }
         public DateTime? LastCloudSyncUtc { get; set; }
         public string? LastCloudSyncHash { get; set; }
     }

@@ -36,6 +36,7 @@ namespace KopolArt.Mobile.Models
     [JsonSerializable(typeof(WallpaperRotationInterval))]
     [JsonSerializable(typeof(WallpaperTarget))]
     [JsonSerializable(typeof(AppAuthOtpRequest))]
+    [JsonSerializable(typeof(AppAuthRegisterRequest))]
     [JsonSerializable(typeof(AppAuthOtpResponse))]
     [JsonSerializable(typeof(AppAuthVerifyRequest))]
     [JsonSerializable(typeof(AppAuthVerifyResponse))]

@@ -308,17 +308,37 @@ namespace KopolArt.Mobile.ViewModels
                 if (_cloudSyncService == null || !_cloudSyncService.IsSignedIn)
                     return "برای همگام‌سازی خودکار با حساب کپل‌آرت وارد شوید";
 
-                var account = string.IsNullOrWhiteSpace(_cloudSyncService.AccountLabel)
-                    ? "حساب متصل"
-                    : _cloudSyncService.AccountLabel;
+                var displayName = _cloudSyncService.DisplayName?.Trim();
+                var rawAccount = _cloudSyncService.AccountLabel?.Trim();
+
+                var lines = new List<string>(3);
+                if (!string.IsNullOrWhiteSpace(displayName))
+                {
+                    lines.Add($"{displayName} عزیز");
+                    if (!string.IsNullOrWhiteSpace(rawAccount) &&
+                        !string.Equals(rawAccount, displayName, StringComparison.Ordinal))
+                    {
+                        lines.Add($"\u2066{rawAccount}\u2069");
+                    }
+                }
+                else
+                {
+                    lines.Add(string.IsNullOrWhiteSpace(rawAccount)
+                        ? "حساب متصل"
+                        : $"\u2066{rawAccount}\u2069");
+                }
 
                 if (_cloudSyncService.LastSyncUtc.HasValue)
                 {
-                    var dateText = PersianFormatHelper.FormatPersianDate(_cloudSyncService.LastSyncUtc.Value);
-                    return $"{account} • آخرین همگام‌سازی: {dateText}".ToPersianDigits();
+                    var dateText = PersianFormatHelper.FormatPersianDate(_cloudSyncService.LastSyncUtc.Value).ToPersianDigits();
+                    lines.Add($"آخرین همگام‌سازی: {dateText}");
+                }
+                else
+                {
+                    lines.Add("آماده همگام‌سازی");
                 }
 
-                return $"{account} • آماده همگام‌سازی";
+                return string.Join("\n", lines);
             }
         }
 

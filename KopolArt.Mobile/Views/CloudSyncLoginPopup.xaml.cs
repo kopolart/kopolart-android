@@ -25,15 +25,25 @@ public partial class CloudSyncLoginPopup : ContentView
         if (Height > 0)
         {
             LoginCard.MaximumHeightRequest = Width > Height
-                ? Math.Max(260, Height - 28)
-                : Math.Min(480, Height - 48);
+                ? Math.Max(260, Height - 24)
+                : Math.Min(560, Height - 40);
         }
     }
 
-    public void Show(ICloudSyncService cloudSyncService)
+    public void Show(ICloudSyncService cloudSyncService, bool startOnRegister = false)
     {
         _cloudSyncService = cloudSyncService;
-        ResetToStepOne();
+        if (startOnRegister)
+        {
+            HideStatus();
+            SetBusy(false);
+            OtpEntry.Text = string.Empty;
+            ShowRegisterStep(ContactEntry.Text);
+        }
+        else
+        {
+            ResetToStepOne();
+        }
 
         IsVisible = true;
         Opacity = 0;
@@ -55,11 +65,42 @@ public partial class CloudSyncLoginPopup : ContentView
     {
         StopTimer();
         StepOnePanel.IsVisible = true;
+        StepRegisterPanel.IsVisible = false;
         StepTwoPanel.IsVisible = false;
         OtpEntry.Text = string.Empty;
         HideStatus();
         SetBusy(false);
+        TitleLabel.Text = "ورود به حساب کاربری کپل‌آرت";
         SubtitleLabel.Text = "برای فعال‌سازی همگام‌سازی خودکار ابری، شماره موبایل یا ایمیل حساب کپل‌آرت خود را وارد کنید.";
+    }
+
+    private void ShowRegisterStep(string? prefillContact, string? hintMessage = null)
+    {
+        StopTimer();
+        StepOnePanel.IsVisible = false;
+        StepRegisterPanel.IsVisible = true;
+        StepTwoPanel.IsVisible = false;
+        TitleLabel.Text = "ثبت‌نام سریع در کپل‌آرت";
+        SubtitleLabel.Text = "در چند ثانیه حساب بسازید و همگام‌سازی ابری را فعال کنید.";
+
+        var clean = (prefillContact ?? string.Empty).Trim();
+        if (clean.Contains('@'))
+        {
+            RegisterEmailEntry.Text = clean;
+            if (string.IsNullOrWhiteSpace(RegisterPhoneEntry.Text))
+                RegisterPhoneEntry.Text = string.Empty;
+        }
+        else if (!string.IsNullOrEmpty(clean))
+        {
+            RegisterPhoneEntry.Text = clean;
+            if (string.IsNullOrWhiteSpace(RegisterEmailEntry.Text))
+                RegisterEmailEntry.Text = string.Empty;
+        }
+
+        if (!string.IsNullOrWhiteSpace(hintMessage))
+            ShowStatus(hintMessage, isError: false);
+        else
+            HideStatus();
     }
 
     private async void OnSendOtpClicked(object? sender, EventArgs e)
@@ -76,6 +117,71 @@ public partial class CloudSyncLoginPopup : ContentView
 
         _currentContact = contact;
         await RequestOtpInternalAsync();
+    }
+
+    private void OnOpenRegisterClicked(object? sender, EventArgs e)
+        => ShowRegisterStep(ContactEntry.Text);
+
+    private async void OnRegisterSubmitClicked(object? sender, EventArgs e)
+    {
+        if (_isBusy || _cloudSyncService == null)
+            return;
+
+        var name = (RegisterNameEntry.Text ?? string.Empty).Trim();
+        var email = (RegisterEmailEntry.Text ?? string.Empty).Trim().ToLowerInvariant();
+        var phone = (RegisterPhoneEntry.Text ?? string.Empty).Trim();
+
+        if (name.Length < 3)
+        {
+            ShowStatus("لطفاً نام و نام خانوادگی خود را وارد کنید (حداقل ۳ کاراکتر).", isError: true);
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(email) || !email.Contains('@'))
+        {
+            ShowStatus("لطفاً یک ایمیل معتبر وارد کنید.", isError: true);
+            return;
+        }
+
+        if (!AcceptTermsCheckBox.IsChecked)
+        {
+            ShowStatus("پذیرفتن قوانین و مقررات کپل‌آرت الزامی است.", isError: true);
+            return;
+        }
+
+        SetBusy(true);
+        HideStatus();
+        try
+        {
+            var res = await _cloudSyncService.RegisterAsync(name, email, phone, true);
+            if (!res.Succeeded)
+            {
+                if (res.Status == "cooldown" && res.RemainingSeconds > 0)
+                {
+                    _currentContact = email;
+                    ShowOtpStep(res.MaskedContact, res.RemainingSeconds, res.Message);
+                    return;
+                }
+
+                if (res.Status == "exists")
+                {
+                    ContactEntry.Text = email;
+                    ResetToStepOne();
+                    ShowStatus(res.Message ?? "این حساب قبلاً ثبت شده است. مستقیم با کد تایید وارد شوید.", isError: true);
+                    return;
+                }
+
+                ShowStatus(res.Message ?? "ثبت‌نام انجام نشد.", isError: true);
+                return;
+            }
+
+            _currentContact = email;
+            ShowOtpStep(res.MaskedContact, res.RemainingSeconds, res.Message ?? "حساب شما ساخته شد و کد تایید ارسال گردید.");
+        }
+        finally
+        {
+            SetBusy(false);
+        }
     }
 
     private async void OnResendOtpClicked(object? sender, EventArgs e)
@@ -98,30 +204,42 @@ public partial class CloudSyncLoginPopup : ContentView
             var res = await _cloudSyncService.RequestOtpAsync(_currentContact);
             if (!res.Succeeded)
             {
+                if (res.Status == "not_found")
+                {
+                    ShowRegisterStep(_currentContact, "حسابی با این مشخصات پیدا نشد؛ در چند ثانیه ثبت‌نام کنید:");
+                    return;
+                }
+
                 if (res.Status == "cooldown" && res.RemainingSeconds > 0)
                 {
-                    StepOnePanel.IsVisible = false;
-                    StepTwoPanel.IsVisible = true;
-                    StartResendTimer(res.RemainingSeconds);
+                    ShowOtpStep(res.MaskedContact, res.RemainingSeconds, res.Message);
+                    return;
                 }
 
                 ShowStatus(res.Message ?? "ارسال کد تایید ناموفق بود.", isError: true);
                 return;
             }
 
-            StepOnePanel.IsVisible = false;
-            StepTwoPanel.IsVisible = true;
-            SubtitleLabel.Text = "کد تایید ۴ رقمی ارسال‌شده به حساب خود را وارد کنید.";
-            SentToLabel.Text = string.IsNullOrWhiteSpace(res.MaskedContact)
-                ? "کد تایید ارسال شد."
-                : $"کد تایید به {res.MaskedContact} ارسال شد.";
-            ShowStatus("کد تایید با موفقیت ارسال شد.", isError: false);
-            StartResendTimer(res.RemainingSeconds > 0 ? res.RemainingSeconds : 75);
+            ShowOtpStep(res.MaskedContact, res.RemainingSeconds, "کد تایید با موفقیت ارسال شد.");
         }
         finally
         {
             SetBusy(false);
         }
+    }
+
+    private void ShowOtpStep(string? maskedContact, int cooldownSeconds, string? message)
+    {
+        StepOnePanel.IsVisible = false;
+        StepRegisterPanel.IsVisible = false;
+        StepTwoPanel.IsVisible = true;
+        TitleLabel.Text = "تایید کد ۴ رقمی";
+        SubtitleLabel.Text = "کد تایید ۴ رقمی ارسال‌شده به حساب خود را وارد کنید.";
+        SentToLabel.Text = string.IsNullOrWhiteSpace(maskedContact)
+            ? "کد تایید ارسال شد."
+            : $"کد تایید به \u2066{maskedContact.Trim()}\u2069 ارسال شد.";
+        ShowStatus(message ?? "کد تایید ارسال شد.", isError: false);
+        StartResendTimer(cooldownSeconds > 0 ? cooldownSeconds : 75);
     }
 
     private async void OnVerifyOtpClicked(object? sender, EventArgs e)
@@ -159,11 +277,14 @@ public partial class CloudSyncLoginPopup : ContentView
 
     private void OnChangeContactClicked(object? sender, EventArgs e) => ResetToStepOne();
 
-    private async void OnRegisterClicked(object? sender, EventArgs e)
+    private void OnToggleTermsTapped(object? sender, TappedEventArgs e)
+        => AcceptTermsCheckBox.IsChecked = !AcceptTermsCheckBox.IsChecked;
+
+    private async void OnOpenTermsTapped(object? sender, TappedEventArgs e)
     {
         try
         {
-            await Launcher.OpenAsync(new Uri(Constants.Urls.UserRegister));
+            await Launcher.OpenAsync(new Uri(Constants.Urls.Terms));
         }
         catch
         {
@@ -180,6 +301,7 @@ public partial class CloudSyncLoginPopup : ContentView
         BusyIndicator.IsVisible = busy;
         BusyIndicator.IsRunning = busy;
         SendOtpButton.IsEnabled = !busy;
+        RegisterSubmitButton.IsEnabled = !busy;
         VerifyOtpButton.IsEnabled = !busy;
         ResendButton.IsEnabled = !busy && _resendSeconds <= 0;
     }

@@ -622,7 +622,7 @@
                     </Grid>
                 </Border>
 
-                <!-- 4.1. User Account Card (kopol_user cookie status) -->
+                <!-- 4.1. User Account Card (Native Cloud Sync account, WebView fallback) -->
                 <Border Style="{StaticResource LuxuryCardStyle}"
                         Padding="16,13"
                         MinimumHeightRequest="68">
@@ -1125,7 +1125,11 @@
 
         <!-- Companion App 7-Day Promo Popup Overlay -->
         <views:CompanionAppPromoPopup x:Name="CompanionAppPromoOverlay"
-                                      ZIndex="998" />
+                                      ZIndex="997" />
+
+        <!-- Native In-App OTP Login / Registration Popup -->
+        <views:CloudSyncLoginPopup x:Name="CloudLoginOverlay"
+                                   ZIndex="998" />
 
         <!-- Initial Startup Loading Overlay -->
         <Grid x:Name="LoadingOverlay"

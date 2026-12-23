@@ -157,6 +157,18 @@ namespace KopolArt.Mobile.ViewModels
             Slides.Add(new OnboardingSlideModel
             {
                 SlideIndex = 3,
+                BadgeText = "حساب کاربری و همگام‌سازی ابری",
+                Title = "ورود سریع و ذخیره امن اطلاعات در ابر",
+                Subtitle = "همیشه همراه شما؛ حتی پس از نصب مجدد",
+                Description = "مستقیماً درون برنامه با شماره موبایل یا ایمیل و کد تایید ۴ رقمی وارد یا ثبت‌نام کنید. با فعال‌سازی اختیاری همگام‌سازی ابری، نشان‌ها، تنظیمات و تاریخچه شما به‌طور خودکار در حساب کپل‌آرت پشتیبان‌گیری و بازیابی می‌شود.",
+                IconGlyph = KopolArtFaIcons.CloudUpload,
+
+                IsNotificationSlide = false
+            });
+
+            Slides.Add(new OnboardingSlideModel
+            {
+                SlideIndex = 4,
                 BadgeText = "اطلاع‌رسانی لحظه‌ای",
                 Title = "از هیچ فرصت و پیامی جا نمانید!",
                 Subtitle = "فعال‌سازی دریافت اعلان‌های کپل‌آرت",

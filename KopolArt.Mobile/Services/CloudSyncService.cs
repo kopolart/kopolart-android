@@ -13,6 +13,10 @@ public sealed class CloudSyncService(
     IBackupService backupService) : ICloudSyncService
 {
     private const string TokenStorageKey = "kopolart_cloud_token_android";
+    private const string NudgeLastShownKey = "kopolart_cloud_nudge_last_utc";
+    private const string NudgeDismissedKey = "kopolart_cloud_nudge_dismissed";
+    private const int NudgeIntervalDays = 7;
+    private const int NudgeMinLaunches = 3;
     private const string AppKey = "kopolart-android";
     private static readonly TimeSpan AutoSyncDebounce = TimeSpan.FromSeconds(20);
 
@@ -28,6 +32,8 @@ public sealed class CloudSyncService(
     public bool IsSignedIn => !string.IsNullOrEmpty(_cachedToken);
     public bool AutoSyncEnabled => IsSignedIn && settingsService.Settings.AutoCloudSyncEnabled;
     public string? AccountLabel => settingsService.Settings.CloudAccountLabel;
+    public int UserId => settingsService.Settings.CloudUserId;
+    public string? DisplayName => settingsService.Settings.CloudDisplayName;
     public DateTime? LastSyncUtc => settingsService.Settings.LastCloudSyncUtc;
 
     public event EventHandler? StateChanged;
@@ -89,6 +95,47 @@ public sealed class CloudSyncService(
         }
     }
 
+    public async Task<CloudOtpRequestResult> RegisterAsync(string name, string email, string? phoneNumber, bool acceptTerms)
+    {
+        try
+        {
+            var payload = new AppAuthRegisterRequest
+            {
+                Name = name?.Trim() ?? string.Empty,
+                Email = email?.Trim().ToLowerInvariant() ?? string.Empty,
+                PhoneNumber = string.IsNullOrWhiteSpace(phoneNumber) ? null : phoneNumber.Trim(),
+                AcceptTerms = acceptTerms
+            };
+
+            var json = JsonSerializer.Serialize(payload, AppJsonContext.Default.AppAuthRegisterRequest);
+            using var content = new StringContent(json, Encoding.UTF8, "application/json");
+            using var response = await _httpClient.PostAsync(Constants.Urls.AppAuthRegister, content).ConfigureAwait(false);
+            var body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+
+            var dto = string.IsNullOrWhiteSpace(body)
+                ? null
+                : JsonSerializer.Deserialize(body, AppJsonContext.Default.AppAuthOtpResponse);
+
+            if (!response.IsSuccessStatusCode || dto == null)
+            {
+                return new CloudOtpRequestResult(
+                    false,
+                    dto?.Status ?? "error",
+                    null,
+                    0,
+                    dto?.Message ?? "ثبت‌نام انجام نشد. لطفاً اطلاعات را بررسی کنید و دوباره تلاش کنید.");
+            }
+
+            bool ok = string.Equals(dto.Status, "ok", StringComparison.OrdinalIgnoreCase);
+            return new CloudOtpRequestResult(ok, dto.Status, dto.MaskedContact, dto.RemainingSeconds, dto.Message);
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[CloudSync] Register error: {ex.Message}");
+            return new CloudOtpRequestResult(false, "error", null, 0, "خطا در ارتباط با اینترنت. اتصال خود را بررسی کنید.");
+        }
+    }
+
     public async Task<CloudVerifyResult> VerifyOtpAsync(string contact, string code)
     {
         try
@@ -129,6 +176,8 @@ public sealed class CloudSyncService(
             await SaveCloudSettingsAsync(s =>
             {
                 s.CloudAccountLabel = label;
+                s.CloudUserId = dto.UserId;
+                s.CloudDisplayName = string.IsNullOrWhiteSpace(dto.DisplayName) ? null : dto.DisplayName.Trim();
                 s.AutoCloudSyncEnabled = true;
                 s.LastCloudSyncHash = null;
             }).ConfigureAwait(false);
@@ -362,6 +411,40 @@ public sealed class CloudSyncService(
         });
     }
 
+    public bool ShouldShowLoginNudge(int launchCount)
+    {
+        if (IsSignedIn)
+            return false;
+
+        if (launchCount < NudgeMinLaunches)
+            return false;
+
+        if (Preferences.Get(NudgeDismissedKey, false))
+            return false;
+
+        var lastRaw = Preferences.Get(NudgeLastShownKey, string.Empty);
+        if (!string.IsNullOrEmpty(lastRaw) &&
+            DateTime.TryParse(lastRaw, System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.RoundtripKind, out var lastUtc) &&
+            (DateTime.UtcNow - lastUtc).TotalDays < NudgeIntervalDays)
+        {
+            return false;
+        }
+
+        return true;
+    }
+
+    public void MarkLoginNudgeShown()
+    {
+        Preferences.Set(NudgeLastShownKey, DateTime.UtcNow.ToString("O", System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    public void DismissLoginNudgePermanently()
+    {
+        Preferences.Set(NudgeDismissedKey, true);
+        MarkLoginNudgeShown();
+    }
+
     private async Task ClearLocalSessionAsync()
     {
         _debounceCts?.Cancel();
@@ -372,6 +455,8 @@ public sealed class CloudSyncService(
         {
             s.AutoCloudSyncEnabled = false;
             s.CloudAccountLabel = null;
+            s.CloudUserId = 0;
+            s.CloudDisplayName = null;
             s.LastCloudSyncHash = null;
         }).ConfigureAwait(false);
         RaiseStateChanged();

@@ -74,7 +74,7 @@ namespace KopolArt.Mobile.Platforms.Android
                     .SetContentTitle(title)
                     .SetContentText(newest.Title)
                     .SetSmallIcon(Resource.Drawable.ic_stat_content)
-                    .SetColor(global::Android.Graphics.Color.ParseColor(Constants.Theme.LightColor))
+                    .SetColor(global::Android.Graphics.Color.ParseColor(Constants.Theme.NotificationAccentColor))
                     .SetAutoCancel(true)
                     .SetOngoing(false)
                     .SetPriority(NotificationCompat.PriorityHigh)
