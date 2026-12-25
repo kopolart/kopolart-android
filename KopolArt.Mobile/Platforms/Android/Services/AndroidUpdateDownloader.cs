@@ -29,20 +29,22 @@ namespace KopolArt.Mobile.Platforms.Android.Services
             Action<double, long, long> progressCallback,
             CancellationToken cancellationToken)
         {
+            if (!IsTrustedUpdateUrl(url))
+            {
+                throw new InvalidOperationException("آدرس دانلود به‌روزرسانی نامعتبر یا غیرامن است.");
+            }
+
             var context = global::Android.App.Application.Context;
-            var externalDownloadsDir = context.GetExternalFilesDir(global::Android.OS.Environment.DirectoryDownloads)
-                                      ?? context.CacheDir;
-            if (externalDownloadsDir == null)
+            var cacheDir = context.CacheDir
+                           ?? throw new InvalidOperationException("پوشه ذخیره‌سازی موقت در دسترس نیست.");
+            var updatesDir = new Java.IO.File(cacheDir, "updates");
+
+            if (!updatesDir.Exists())
             {
-                throw new InvalidOperationException("پوشه ذخیره‌سازی فایل‌ها در دسترس نیست.");
+                updatesDir.Mkdirs();
             }
 
-            if (!externalDownloadsDir.Exists())
-            {
-                externalDownloadsDir.Mkdirs();
-            }
-
-            var destinationFile = new Java.IO.File(externalDownloadsDir, ApkFileName);
+            var destinationFile = new Java.IO.File(updatesDir, ApkFileName);
             if (destinationFile.Exists())
             {
                 try
@@ -61,49 +63,21 @@ namespace KopolArt.Mobile.Platforms.Android.Services
                 System.Diagnostics.Debug.WriteLine($"[AndroidUpdateDownloader] Notification permission: {granted}");
             });
 
-            // Primary: In-app HttpClient streaming download with real-time byte tracking and notification
-            try
-            {
-                return await DownloadViaHttpClientWithNotificationAsync(
-                    context,
-                    url,
-                    destinationFile,
-                    progressCallback,
-                    cancellationToken);
-            }
-            catch (System.OperationCanceledException)
-            {
-                throw;
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"[AndroidUpdateDownloader] HttpClient error, attempting DownloadManager fallback: {ex.Message}");
-            }
+            return await DownloadViaHttpClientWithNotificationAsync(
+                context,
+                url,
+                destinationFile,
+                progressCallback,
+                cancellationToken);
+        }
 
-            // Secondary fallback: Android DownloadManager (only when writing to external files dir)
-            try
-            {
-                if (externalDownloadsDir != context.CacheDir)
-                {
-                    var downloadManager = (DownloadManager?)context.GetSystemService(Context.DownloadService);
-                    if (downloadManager != null)
-                    {
-                        return await DownloadViaDownloadManagerAsync(
-                            context,
-                            downloadManager,
-                            url,
-                            destinationFile,
-                            progressCallback,
-                            cancellationToken);
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"[AndroidUpdateDownloader] DownloadManager fallback error: {ex.Message}");
-            }
+        private static bool IsTrustedUpdateUrl(string? url)
+        {
+            if (string.IsNullOrWhiteSpace(url) || !System.Uri.TryCreate(url, UriKind.Absolute, out var uri))
+                return false;
 
-            throw new InvalidOperationException("امکان دانلود به‌روزرسانی وجود ندارد.");
+            return string.Equals(uri.Scheme, System.Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)
+                   && Helpers.NavigationHelper.IsKopolArtDomain(uri);
         }
 
         private static async Task<string> DownloadViaDownloadManagerAsync(
@@ -229,7 +203,8 @@ namespace KopolArt.Mobile.Platforms.Android.Services
             }
             catch { /* ignored */ }
 
-            using var httpClient = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
+            using var handler = new HttpClientHandler { AllowAutoRedirect = false };
+            using var httpClient = new HttpClient(handler) { Timeout = TimeSpan.FromMinutes(10) };
             httpClient.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", Constants.Network.AppUserAgent);
 
             using var session = new Models.ActiveDownloadSession(
@@ -244,13 +219,41 @@ namespace KopolArt.Mobile.Platforms.Android.Services
 
             try
             {
-                using var response = await httpClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, linkedToken);
-                response.EnsureSuccessStatusCode();
+                var currentUrl = url;
+                HttpResponseMessage? response = null;
+                for (int hop = 0; hop <= 5; hop++)
+                {
+                    if (!IsTrustedUpdateUrl(currentUrl))
+                    {
+                        throw new InvalidOperationException("تغییر مسیر به‌روزرسانی به آدرس نامعتبر مسدود شد.");
+                    }
 
-                long totalBytes = response.Content.Headers.ContentLength ?? -1L;
+                    response = await httpClient.GetAsync(currentUrl, HttpCompletionOption.ResponseHeadersRead, linkedToken);
+                    if ((int)response.StatusCode is 301 or 302 or 303 or 307 or 308 && response.Headers.Location != null)
+                    {
+                        var nextUri = response.Headers.Location.IsAbsoluteUri
+                            ? response.Headers.Location
+                            : new System.Uri(new System.Uri(currentUrl), response.Headers.Location);
+                        response.Dispose();
+                        response = null;
+                        currentUrl = nextUri.AbsoluteUri;
+                        continue;
+                    }
+                    break;
+                }
+
+                if (response == null)
+                {
+                    throw new InvalidOperationException("تعداد تغییر مسیرهای دانلود بیش از حد مجاز است.");
+                }
+
+                using var finalResponse = response;
+                finalResponse.EnsureSuccessStatusCode();
+
+                long totalBytes = finalResponse.Content.Headers.ContentLength ?? -1L;
 
                 await using (var fileStream = new FileStream(destinationFile.AbsolutePath, FileMode.Create, FileAccess.Write, FileShare.None, 32768, true))
-                await using (var contentStream = await response.Content.ReadAsStreamAsync(linkedToken))
+                await using (var contentStream = await finalResponse.Content.ReadAsStreamAsync(linkedToken))
                 {
                     var buffer = new byte[32768];
                     long totalRead = 0;

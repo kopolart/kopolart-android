@@ -158,8 +158,15 @@ namespace KopolArt.Mobile.Platforms.Android
                 builder.AddAction(Resource.Drawable.ic_stat_download, storeProfile.UpdateButtonText, downloadPendingIntent);
             }
 #else
-            // Direct action button to open download URL in external browser
-            string downloadUrl = !string.IsNullOrWhiteSpace(updateInfo.Url) ? updateInfo.Url : "https://kopolart.ir/download-app/android";
+            // Direct action button to open validated download URL in external browser
+            string downloadUrl = "https://kopolart.ir/download-app/android";
+            if (!string.IsNullOrWhiteSpace(updateInfo.Url)
+                && System.Uri.TryCreate(updateInfo.Url, UriKind.Absolute, out var parsedUpdateUri)
+                && string.Equals(parsedUpdateUri.Scheme, System.Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)
+                && Helpers.NavigationHelper.IsKopolArtDomain(parsedUpdateUri))
+            {
+                downloadUrl = parsedUpdateUri.AbsoluteUri;
+            }
             var browserIntent = new Intent(Intent.ActionView, global::Android.Net.Uri.Parse(downloadUrl));
             browserIntent.AddFlags(ActivityFlags.NewTask);
             var downloadPendingIntent = PendingIntent.GetActivity(

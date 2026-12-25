@@ -10,7 +10,7 @@ namespace KopolArt.Mobile.Services;
 
 public sealed class CloudSyncService(
     ISettingsService settingsService,
-    IBackupService backupService) : ICloudSyncService
+    IBackupService backupService) : ICloudSyncService, IDisposable
 {
     private const string TokenStorageKey = "kopolart_cloud_token_android";
     private const string NudgeLastShownKey = "kopolart_cloud_nudge_last_utc";
@@ -22,7 +22,9 @@ public sealed class CloudSyncService(
 
     private readonly HttpClient _httpClient = CreateHttpClient();
     private readonly SemaphoreSlim _syncLock = new(1, 1);
+    private readonly object _debounceLock = new();
     private CancellationTokenSource? _debounceCts;
+    private bool _disposed;
     private string? _cachedToken;
     private bool _tokenLoaded;
     private bool _eventsSubscribed;
@@ -385,17 +387,26 @@ public sealed class CloudSyncService(
         if (_isApplyingRemote || !AutoSyncEnabled)
             return;
 
-        _debounceCts?.Cancel();
-        _debounceCts?.Dispose();
-        var cts = new CancellationTokenSource();
-        _debounceCts = cts;
+        CancellationTokenSource newCts;
+        CancellationToken token;
+        lock (_debounceLock)
+        {
+            if (_disposed)
+                return;
+
+            var prev = _debounceCts;
+            newCts = new CancellationTokenSource();
+            _debounceCts = newCts;
+            token = newCts.Token;
+            try { prev?.Cancel(); } catch (ObjectDisposedException) { }
+        }
 
         _ = Task.Run(async () =>
         {
             try
             {
-                await Task.Delay(AutoSyncDebounce, cts.Token).ConfigureAwait(false);
-                if (!cts.IsCancellationRequested && AutoSyncEnabled)
+                await Task.Delay(AutoSyncDebounce, token).ConfigureAwait(false);
+                if (!token.IsCancellationRequested && AutoSyncEnabled)
                 {
                     await SyncNowAsync(silent: true).ConfigureAwait(false);
                 }
@@ -408,7 +419,34 @@ public sealed class CloudSyncService(
             {
                 Debug.WriteLine($"[CloudSync] AutoSync error: {ex.Message}");
             }
+            finally
+            {
+                lock (_debounceLock)
+                {
+                    if (ReferenceEquals(_debounceCts, newCts))
+                        _debounceCts = null;
+                }
+                newCts.Dispose();
+            }
         });
+    }
+
+    public void Dispose()
+    {
+        CancellationTokenSource? pending;
+        lock (_debounceLock)
+        {
+            if (_disposed)
+                return;
+
+            _disposed = true;
+            pending = _debounceCts;
+            _debounceCts = null;
+        }
+
+        try { pending?.Cancel(); } catch (ObjectDisposedException) { }
+        _syncLock.Dispose();
+        _httpClient.Dispose();
     }
 
     public bool ShouldShowLoginNudge(int launchCount)
@@ -447,7 +485,10 @@ public sealed class CloudSyncService(
 
     private async Task ClearLocalSessionAsync()
     {
-        _debounceCts?.Cancel();
+        lock (_debounceLock)
+        {
+            try { _debounceCts?.Cancel(); } catch (ObjectDisposedException) { }
+        }
         _cachedToken = null;
         try { SecureStorage.Default.Remove(TokenStorageKey); } catch { }
 

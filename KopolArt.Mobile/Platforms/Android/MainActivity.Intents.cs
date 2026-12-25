@@ -86,7 +86,7 @@ namespace KopolArt.Mobile.Platforms.Android
             else if (intent != null && intent.GetBooleanExtra("from_new_post_notification", false))
             {
                 string? targetPostUrl = intent.GetStringExtra("target_post_url");
-                if (!string.IsNullOrWhiteSpace(targetPostUrl))
+                if (!string.IsNullOrWhiteSpace(targetPostUrl) && IsKopolArtUrl(targetPostUrl))
                 {
                     var handler = DeepLinkReceived;
                     if (handler != null)
@@ -103,16 +103,13 @@ namespace KopolArt.Mobile.Platforms.Android
 
         private static bool IsKopolArtUrl(string url)
         {
-            try
-            {
-                var uri = new Uri(url);
-                var host = uri.Host.ToLowerInvariant();
-                return host is "kopolart.ir" or "www.kopolart.ir";
-            }
-            catch
-            {
+            if (string.IsNullOrWhiteSpace(url) || !Uri.TryCreate(url, UriKind.Absolute, out var uri))
                 return false;
-            }
+
+            if (!string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            return Helpers.NavigationHelper.IsKopolArtDomain(uri);
         }
     }
 }

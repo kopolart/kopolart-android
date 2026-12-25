@@ -279,6 +279,11 @@ namespace KopolArt.Mobile.Platforms.Android
             var newWebView = new global::Android.Webkit.WebView(view.Context);
             newWebView.Settings.JavaScriptEnabled = true;
             newWebView.Settings.DomStorageEnabled = true;
+            newWebView.Settings.AllowFileAccess = false;
+            newWebView.Settings.AllowContentAccess = false;
+            newWebView.Settings.AllowFileAccessFromFileURLs = false;
+            newWebView.Settings.AllowUniversalAccessFromFileURLs = false;
+            newWebView.Settings.MixedContentMode = global::Android.Webkit.MixedContentHandling.NeverAllow;
             newWebView.SetWebViewClient(new WindowOpenWebViewClient(view, newWebView));
             newWebView.SetDownloadListener(new CustomDownloadListener(view.Context, view));
             
@@ -311,18 +316,27 @@ namespace KopolArt.Mobile.Platforms.Android
 
             if (Helpers.NavigationHelper.IsSystemScheme(uri))
             {
-                _ = Helpers.NavigationHelper.OpenExternalAsync(uri);
+                if (uri.Scheme.Equals("mailto", StringComparison.OrdinalIgnoreCase)
+                    || uri.Scheme.Equals("tel", StringComparison.OrdinalIgnoreCase))
+                {
+                    _ = Helpers.NavigationHelper.OpenExternalAsync(uri);
+                }
                 return true;
             }
 
-            if (Helpers.NavigationHelper.IsInternalUrl(uri))
+            if (!url.StartsWith("file://", StringComparison.OrdinalIgnoreCase)
+                && Helpers.NavigationHelper.IsTrustedWebViewUrl(url))
             {
                 parentWebView.LoadUrl(url);
                 return true;
             }
 
-            // External URLs (social media, payment gateways, etc.)
-            _ = Helpers.NavigationHelper.OpenExternalAsync(uri);
+            // External URLs (social media, payment gateways, etc.) — allow only http/https
+            if (uri.Scheme.Equals(Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)
+                || uri.Scheme.Equals(Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase))
+            {
+                _ = Helpers.NavigationHelper.OpenExternalAsync(uri);
+            }
             return true;
         }
 

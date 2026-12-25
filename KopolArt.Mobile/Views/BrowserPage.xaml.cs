@@ -160,6 +160,7 @@ namespace KopolArt.Mobile.Views
             _loadingCoordinator.Dispose();
             _toastCoordinator.Dispose();
             _gestureCoordinator.Dispose();
+            _viewModel.Dispose();
         }
 
         private void SubscribeEvents()
@@ -617,6 +618,13 @@ namespace KopolArt.Mobile.Views
 
         private void OnDeepLinkReceived(object? sender, string url)
         {
+            if (string.IsNullOrWhiteSpace(url)
+                || url.StartsWith("file://", StringComparison.OrdinalIgnoreCase)
+                || !Helpers.NavigationHelper.IsTrustedWebViewUrl(url))
+            {
+                return;
+            }
+
             MainThread.BeginInvokeOnMainThread(() =>
             {
                 WebBrowser.Source = url;

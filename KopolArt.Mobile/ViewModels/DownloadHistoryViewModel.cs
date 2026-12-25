@@ -415,7 +415,10 @@ namespace KopolArt.Mobile.ViewModels
 
             try
             {
-                if (item.FileExistsLocally && !string.IsNullOrWhiteSpace(item.LocalFilePath) && File.Exists(item.LocalFilePath))
+                bool isSafePath = !string.IsNullOrWhiteSpace(item.LocalFilePath)
+                    && !item.LocalFilePath.StartsWith(FileSystem.AppDataDirectory, StringComparison.OrdinalIgnoreCase)
+                    && File.Exists(item.LocalFilePath);
+                if (item.FileExistsLocally && isSafePath)
                 {
                     await Share.Default.RequestAsync(new ShareFileRequest
                     {

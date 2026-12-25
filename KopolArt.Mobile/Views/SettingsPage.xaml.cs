@@ -51,6 +51,7 @@ namespace KopolArt.Mobile.Views
         protected override void OnDisappearing()
         {
             base.OnDisappearing();
+            _viewModel.ClearSettingsSearch();
             if (Window != null)
             {
                 Window.Activated -= OnWindowActivated;

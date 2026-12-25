@@ -143,7 +143,7 @@ namespace KopolArt.Mobile.Services
                     _items.Remove(item);
                     try
                     {
-                        if (File.Exists(item.FilePath))
+                        if (IsInsideOfflineDirectory(item.FilePath) && File.Exists(item.FilePath))
                         {
                             File.Delete(item.FilePath);
                         }
@@ -166,6 +166,25 @@ namespace KopolArt.Mobile.Services
             finally
             {
                 _semaphore.Release();
+            }
+        }
+
+        public static bool IsInsideOfflineDirectory(string? filePath)
+        {
+            if (string.IsNullOrWhiteSpace(filePath))
+                return false;
+
+            try
+            {
+                var root = Path.GetFullPath(Helpers.NavigationHelper.OfflinePagesDirectory);
+                if (!root.EndsWith(Path.DirectorySeparatorChar))
+                    root += Path.DirectorySeparatorChar;
+                var full = Path.GetFullPath(filePath);
+                return full.StartsWith(root, StringComparison.Ordinal);
+            }
+            catch
+            {
+                return false;
             }
         }
 
@@ -193,7 +212,7 @@ namespace KopolArt.Mobile.Services
                 {
                     try
                     {
-                        if (File.Exists(item.FilePath))
+                        if (IsInsideOfflineDirectory(item.FilePath) && File.Exists(item.FilePath))
                         {
                             File.Delete(item.FilePath);
                         }
@@ -226,7 +245,7 @@ namespace KopolArt.Mobile.Services
             try
             {
                 var validIncoming = pages
-                    .Where(p => !string.IsNullOrWhiteSpace(p.FilePath) && File.Exists(p.FilePath))
+                    .Where(p => IsInsideOfflineDirectory(p.FilePath) && File.Exists(p.FilePath))
                     .ToList();
 
                 if (overwrite)
@@ -237,7 +256,7 @@ namespace KopolArt.Mobile.Services
 
                     foreach (var existing in _items)
                     {
-                        if (!string.IsNullOrWhiteSpace(existing.FilePath) &&
+                        if (IsInsideOfflineDirectory(existing.FilePath) &&
                             !keptPaths.Contains(existing.FilePath) &&
                             File.Exists(existing.FilePath))
                         {

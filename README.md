@@ -6,7 +6,7 @@
 
 **Colors, palettes, wallpapers and articles from [kopolart.ir](https://kopolart.ir) — in a fast, native-feeling Persian app.**
 
-![Version](https://img.shields.io/badge/version-1.6.7-C0261F?style=flat-square)
+![Version](https://img.shields.io/badge/version-1.7.0-C0261F?style=flat-square)
 ![Platform](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)
 ![.NET](https://img.shields.io/badge/.NET%2011-MAUI-512BD4?style=flat-square&logo=dotnet&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-2b7489?style=flat-square)
@@ -108,7 +108,7 @@ KopolArt for Android is a complete client, not a browser in disguise. Everything
 
 ### Data, privacy and control
 
-- **Backup and restore** of bookmarks, history, downloads, settings and search history through a portable file.
+- **Backup, restore & optional Cloud Sync**: portable JSON backup/restore plus opt-in KopolArt Cloud Sync (in-app OTP sign-in/sign-up) for bookmarks, history, downloads, settings and search history.
 - **Usage insights computed entirely on-device** — nothing is sent to a third party.
 - **Storage controls**: cache size, app data size and active cookie count, with one-tap cache clearing, a full WebView data wipe and cookie reset.
 - **Navigation preferences**: open on the dashboard, restore the last page, show navigation loading, clear cache on exit.
@@ -176,8 +176,8 @@ The published source ships **Estedad** (SIL Open Font License 1.1). If the comme
 
 | | |
 | --- | --- |
-| Version | 1.6.7 |
-| Version code | 338 |
+| Version | 1.7.0 |
+| Version code | 370 |
 | Application ID | `ir.kopolart.app` |
 | Min SDK | Android 8.0 (API 26) |
 | Architectures | armv7, arm64, x64 |

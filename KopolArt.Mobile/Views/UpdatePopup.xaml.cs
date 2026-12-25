@@ -194,19 +194,6 @@ namespace KopolArt.Mobile.Views
                     (progress, bytesRead, totalBytes) => MainThread.BeginInvokeOnMainThread(() => UpdateProgress(progress, bytesRead, totalBytes)),
                     _downloadCts.Token);
 
-                if (!await _updateService.VerifyFileSha256Async(apkPath, _updateInfo.Sha256))
-                {
-                    try { if (File.Exists(apkPath)) File.Delete(apkPath); } catch { }
-                    CancelDownload();
-                    Hide();
-                    await GetAlertService().ShowAlertAsync(
-                        "خطای امنیتی",
-                        "فایل به‌روزرسانی با امضای دیجیتال سرور مطابقت ندارد و برای امنیت شما حذف شد.",
-                        "متوجه شدم",
-                        AlertType.Error);
-                    return;
-                }
-
                 CancelDownload();
                 Hide();
                 _updateService.InstallApk(apkPath);

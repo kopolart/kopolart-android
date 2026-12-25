@@ -33,8 +33,43 @@
         <ScrollView Grid.Row="1" VerticalScrollBarVisibility="Never">
             <VerticalStackLayout Spacing="16" Padding="16,8,16,32">
 
+                <!-- Settings Search Bar -->
+                <Border Style="{StaticResource SearchCardStyle}">
+                    <Grid ColumnDefinitions="Auto,*" VerticalOptions="Center">
+                        <Label Grid.Column="0"
+                               Text="{x:Static helpers:KopolArtFaIcons.Search}"
+                               Style="{StaticResource SearchIconStyle}" />
+                        <Entry Grid.Column="1"
+                               Text="{Binding SettingsSearchQuery, Mode=TwoWay}"
+                               Placeholder="جستجو در تنظیمات..."
+                               ReturnType="Search"
+                               Style="{StaticResource SearchEntryStyle}" />
+                    </Grid>
+                </Border>
+
+                <!-- Empty Search State -->
+                <Border Style="{StaticResource LuxuryCardStyle}"
+                        Padding="24"
+                        IsVisible="{Binding HasNoSettingsSearchResults}">
+                    <VerticalStackLayout Spacing="10" HorizontalOptions="Center">
+                        <Label Text="{x:Static helpers:KopolArtFaIcons.Search}"
+                               Style="{StaticResource SearchIconStyle}"
+                               HorizontalTextAlignment="Center" />
+                        <Label Text="تنظیماتی با این عبارت پیدا نشد"
+                               Style="{StaticResource CardRowTitleLabelStyle}"
+                               HorizontalTextAlignment="Center" />
+                        <Label Text="عبارت دیگری مثل «تم»، «اعلان»، «بکاپ» یا «کش» را امتحان کنید."
+                               Style="{StaticResource CardRowSubtitleLabelStyle}"
+                               HorizontalTextAlignment="Center" />
+                        <Button Text="پاک‌کردن جستجو"
+                                Command="{Binding ClearSettingsSearchCommand}"
+                                Style="{StaticResource LuxuryGhostButtonStyle}"
+                                HorizontalOptions="Center" />
+                    </VerticalStackLayout>
+                </Border>
+
                 <!-- 1. Theme Selector Section -->
-                <Border Style="{StaticResource LuxuryCardStyle}" Padding="16">
+                <Border Style="{StaticResource LuxuryCardStyle}" Padding="16" IsVisible="{Binding ShowThemeCard}">
                     <VerticalStackLayout Spacing="12">
                         <Label Style="{StaticResource CardSectionTitleLabelStyle}"
                                Text="پوسته و تم برنامه" />
@@ -164,7 +199,7 @@
                 </Border>
 
                 <!-- 2. Navigation & Startup Behavior -->
-                <Border Style="{StaticResource LuxuryCardStyle}" Padding="16">
+                <Border Style="{StaticResource LuxuryCardStyle}" Padding="16" IsVisible="{Binding ShowNavigationCard}">
                     <VerticalStackLayout Spacing="14">
                         <Label Style="{StaticResource CardSectionTitleLabelStyle}"
                                Text="رفتار ناوبری و مرورگر" />
@@ -254,7 +289,7 @@
                 </Border>
 
                 <!-- 3. Cache & Storage Management -->
-                <Border Style="{StaticResource LuxuryCardStyle}" Padding="16">
+                <Border Style="{StaticResource LuxuryCardStyle}" Padding="16" IsVisible="{Binding ShowCacheCard}">
                     <VerticalStackLayout Spacing="14">
                         <Label Style="{StaticResource CardSectionTitleLabelStyle}"
                                Text="حافظه و داده‌های وب‌ویو" />
@@ -292,7 +327,7 @@
                 </Border>
 
                 <!-- Download Directory & Preferences Section -->
-                <Border Style="{StaticResource LuxuryCardStyle}" Padding="16">
+                <Border Style="{StaticResource LuxuryCardStyle}" Padding="16" IsVisible="{Binding ShowDownloadFolderCard}">
                     <VerticalStackLayout Spacing="14">
                         <Label Style="{StaticResource CardSectionTitleLabelStyle}"
                                Text="مسیر و محل ذخیره دانلودها" />
@@ -375,7 +410,7 @@
                 </Border>
 
                 <!-- 4. Notifications & Updates Section -->
-                <Border Style="{StaticResource LuxuryCardStyle}" Padding="16">
+                <Border Style="{StaticResource LuxuryCardStyle}" Padding="16" IsVisible="{Binding ShowNotificationsCard}">
                     <VerticalStackLayout Spacing="14">
                         <Label Style="{StaticResource CardSectionTitleLabelStyle}"
                                Text="اعلان‌ها و به‌روزرسانی" />
@@ -491,7 +526,7 @@
                 </Border>
 
                 <!-- 5. Backup & Restore Section (Single-file JSON Export/Import) -->
-                <Border Style="{StaticResource LuxuryCardStyle}" Padding="16">
+                <Border Style="{StaticResource LuxuryCardStyle}" Padding="16" IsVisible="{Binding ShowCloudSyncCard}">
                     <VerticalStackLayout Spacing="12">
                         <Label Style="{StaticResource CardSectionTitleLabelStyle}"
                                Text="همگام‌سازی ابری کپل‌آرت" />
@@ -564,7 +599,7 @@
                 </Border>
 
                 <!-- Home Screen Widget & Shortcuts Section -->
-                <Border Style="{StaticResource LuxuryCardStyle}" Padding="16">
+                <Border Style="{StaticResource LuxuryCardStyle}" Padding="16" IsVisible="{Binding ShowWidgetsCard}">
                     <VerticalStackLayout Spacing="12">
                         <Label Style="{StaticResource CardSectionTitleLabelStyle}"
                                Text="ویجت و میانبرهای صفحه اصلی" />
@@ -599,7 +634,7 @@
                 <!-- Store Rating Card (Bazaar & Myket only; hidden in Direct builds) -->
                 <Border Style="{StaticResource LuxuryCardStyle}"
                         Padding="16"
-                        IsVisible="{Binding SupportsStoreRating}">
+                        IsVisible="{Binding ShowRateCard}">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" VerticalOptions="Center">
                         <VerticalStackLayout Grid.Column="0" Spacing="4" VerticalOptions="Center">
                             <Label Style="{StaticResource CardSectionTitleLabelStyle}"
@@ -619,7 +654,7 @@
                 </Border>
 
                 <!-- Feature Tour / Walkthrough -->
-                <Border Style="{StaticResource LuxuryCardStyle}" Padding="16">
+                <Border Style="{StaticResource LuxuryCardStyle}" Padding="16" IsVisible="{Binding ShowOnboardingCard}">
                     <Grid ColumnDefinitions="*,Auto" VerticalOptions="Center">
                         <VerticalStackLayout Grid.Column="0" Spacing="4" VerticalOptions="Center">
                             <Label Style="{StaticResource CardSectionTitleLabelStyle}"
@@ -641,7 +676,7 @@
                 </Border>
 
                 <!-- Other KopolArt Apps (RangArt) -->
-                <Border Style="{StaticResource CompanionAppCardStyle}">
+                <Border Style="{StaticResource CompanionAppCardStyle}" IsVisible="{Binding ShowCompanionAppCard}">
                     <VerticalStackLayout Spacing="12">
                         <Label Style="{StaticResource CardSectionTitleLabelStyle}"
                                Text="دیگر اپلیکیشن‌های کپل‌آرت" />
@@ -699,7 +734,7 @@
                 </Border>
 
                 <!-- 6. Reset Section (Dangerous Actions) -->
-                <Border Style="{StaticResource LuxuryCardStyle}" Padding="16">
+                <Border Style="{StaticResource LuxuryCardStyle}" Padding="16" IsVisible="{Binding ShowResetCard}">
                     <VerticalStackLayout Spacing="12">
                         <Label Text="عملیات بازنشانی"
                                FontSize="{StaticResource FontSize14}"

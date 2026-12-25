@@ -70,7 +70,7 @@ public class CustomDownloadListener(
         try
         {
             var currentUrl = _webView.Url;
-            if (string.IsNullOrWhiteSpace(currentUrl)) return true;
+            if (string.IsNullOrWhiteSpace(currentUrl)) return false;
 
             var uri = new System.Uri(currentUrl);
             if (Helpers.NavigationHelper.IsKopolArtDomain(uri))

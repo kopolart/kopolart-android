@@ -35,6 +35,103 @@ namespace KopolArt.Mobile.ViewModels
         private readonly IDownloadFolderPickerService? _downloadFolderPickerService;
         private readonly IDownloadHistoryService? _downloadHistoryService;
         private string _downloadFolderDisplayName = StoragePathHelper.DefaultDownloadFolderDisplay;
+        private string _settingsSearchQuery = string.Empty;
+
+        public string SettingsSearchQuery
+        {
+            get => _settingsSearchQuery;
+            set
+            {
+                var next = value ?? string.Empty;
+                if (string.Equals(_settingsSearchQuery, next, StringComparison.Ordinal))
+                    return;
+
+                _settingsSearchQuery = next;
+                OnPropertyChanged();
+                NotifySettingsSearchChanged();
+            }
+        }
+
+        public bool HasSettingsSearchQuery => !string.IsNullOrWhiteSpace(_settingsSearchQuery);
+
+        private string NormalizedSearchQuery => SettingsSearchHelper.Normalize(_settingsSearchQuery);
+
+        public bool ShowThemeCard => SettingsSearchHelper.Matches(
+            NormalizedSearchQuery,
+            "پوسته", "تم", "ظاهر", "حالت", "روشن", "تاریک", "دارک", "لایت", "شب", "سیستم", "theme", "dark", "light", "system");
+
+        public bool ShowNavigationCard => SettingsSearchHelper.Matches(
+            NormalizedSearchQuery,
+            "رفتار", "ناوبری", "مرورگر", "داشبورد", "شروع", "لودینگ", "بارگذاری", "بازیابی", "آخرین صفحه", "خروج", "کش", "navigation", "startup", "browser", "dashboard", "loading");
+
+        public bool ShowCacheCard => SettingsSearchHelper.Matches(
+            NormalizedSearchQuery,
+            "حافظه", "داده", "کش", "کوکی", "وب ویو", "وب‌ویو", "پاکسازی", "پاک کردن", "سبک", "حجم", "cache", "storage", "data", "cookie", "webview", "clear");
+
+        public bool ShowDownloadFolderCard => SettingsSearchHelper.Matches(
+            NormalizedSearchQuery,
+            "مسیر", "محل", "ذخیره", "دانلود", "دانلودها", "پوشه", "فایل", "پرسش", "سوال", "download", "folder", "path", "directory");
+
+        public bool ShowNotificationsCard => SettingsSearchHelper.Matches(
+            NormalizedSearchQuery,
+            "اعلان", "اعلانها", "نوتیفیکیشن", "نوتیف", "پیام", "بروزرسانی", "به‌روزرسانی", "آپدیت", "اپدیت", "نسخه", "جدید", "تاریخچه", "تغییرات", "notification", "update", "version", "changelog");
+
+        public bool ShowCloudSyncCard => SettingsSearchHelper.Matches(
+            NormalizedSearchQuery,
+            "همگام سازی", "همگام‌سازی", "سینک", "ابر", "ابری", "ورود", "ثبت نام", "حساب", "خروج", "پشتیبان", "پشتیبان گیری", "بکاپ", "بازیابی", "فایل", "json", "ذخیره", "cloud", "sync", "login", "otp", "backup", "restore", "export", "import");
+
+        public bool ShowWidgetsCard => SettingsSearchHelper.Matches(
+            NormalizedSearchQuery,
+            "ویجت", "میانبر", "شورتکات", "صفحه اصلی", "هوم", "widget", "shortcut", "home");
+
+        public bool ShowRateCard => SupportsStoreRating && SettingsSearchHelper.Matches(
+            NormalizedSearchQuery,
+            "امتیاز", "نظر", "ستاره", "بازار", "مایکت", "کپل آرت", "rate", "review", "bazaar", "myket");
+
+        public bool ShowOnboardingCard => SettingsSearchHelper.Matches(
+            NormalizedSearchQuery,
+            "راهنما", "امکانات", "تور", "آموزش", "معرفی", "اسلایدر", "tour", "onboarding", "help", "guide");
+
+        public bool ShowCompanionAppCard => SettingsSearchHelper.Matches(
+            NormalizedSearchQuery,
+            "دیگر اپلیکیشن", "اپلیکیشن", "برنامه", "رنگارت", "یادآور", "دوره ای", "رنگ", "companion", "rangart", "app");
+
+        public bool ShowResetCard => SettingsSearchHelper.Matches(
+            NormalizedSearchQuery,
+            "عملیات", "بازنشانی", "ریست", "آمار", "لاگ", "بازگردانی", "پیش فرض", "پیش‌فرض", "حذف", "reset", "default", "stats");
+
+        public bool HasNoSettingsSearchResults =>
+            HasSettingsSearchQuery &&
+            !ShowThemeCard &&
+            !ShowNavigationCard &&
+            !ShowCacheCard &&
+            !ShowDownloadFolderCard &&
+            !ShowNotificationsCard &&
+            !ShowCloudSyncCard &&
+            !ShowWidgetsCard &&
+            !ShowRateCard &&
+            !ShowOnboardingCard &&
+            !ShowCompanionAppCard &&
+            !ShowResetCard;
+
+        private void NotifySettingsSearchChanged()
+        {
+            OnPropertyChanged(nameof(HasSettingsSearchQuery));
+            OnPropertyChanged(nameof(ShowThemeCard));
+            OnPropertyChanged(nameof(ShowNavigationCard));
+            OnPropertyChanged(nameof(ShowCacheCard));
+            OnPropertyChanged(nameof(ShowDownloadFolderCard));
+            OnPropertyChanged(nameof(ShowNotificationsCard));
+            OnPropertyChanged(nameof(ShowCloudSyncCard));
+            OnPropertyChanged(nameof(ShowWidgetsCard));
+            OnPropertyChanged(nameof(ShowRateCard));
+            OnPropertyChanged(nameof(ShowOnboardingCard));
+            OnPropertyChanged(nameof(ShowCompanionAppCard));
+            OnPropertyChanged(nameof(ShowResetCard));
+            OnPropertyChanged(nameof(HasNoSettingsSearchResults));
+        }
+
+        public void ClearSettingsSearch() => SettingsSearchQuery = string.Empty;
         private bool _isCustomDownloadFolderSet;
         private bool _askBeforeDownload = true;
 
@@ -249,6 +346,7 @@ namespace KopolArt.Mobile.ViewModels
         public ICommand CloudRestoreCommand { get; }
         public ICommand CloudSignOutCommand { get; }
         public ICommand OpenOnboardingCommand { get; }
+        public ICommand ClearSettingsSearchCommand { get; }
         public ICommand BackCommand { get; }
         public ICommand ChangeDownloadFolderCommand { get; }
         public ICommand ResetDownloadFolderCommand { get; }
@@ -411,6 +509,7 @@ namespace KopolArt.Mobile.ViewModels
             CloudRestoreCommand = new Command(async () => await OnCloudRestoreAsync());
             CloudSignOutCommand = new Command(async () => await OnCloudSignOutAsync());
             OpenOnboardingCommand = new Command(async () => await Shell.Current.GoToAsync("OnboardingPage"));
+            ClearSettingsSearchCommand = new Command(ClearSettingsSearch);
             BackCommand = new Command(async () => await NavigationHelper.GoBackSafelyAsync());
             ChangeDownloadFolderCommand = new Command(async () => await ChangeDownloadFolderAsync());
             ResetDownloadFolderCommand = new Command(async () => await ResetDownloadFolderAsync());

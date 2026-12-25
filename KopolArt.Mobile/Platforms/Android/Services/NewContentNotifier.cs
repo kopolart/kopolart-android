@@ -43,6 +43,7 @@ namespace KopolArt.Mobile.Platforms.Android
 
         private async Task<bool> ShowAsync(IReadOnlyList<RssFeedItem> posts, bool isTest)
         {
+            global::Android.Graphics.Bitmap? bannerBitmap = null;
             try
             {
                 EnsureChannel();
@@ -86,7 +87,7 @@ namespace KopolArt.Mobile.Platforms.Android
                     builder.SetContentIntent(openPendingIntent);
                 }
 
-                global::Android.Graphics.Bitmap? bannerBitmap = await DownloadBitmapAsync(newest.ImageUrl);
+                bannerBitmap = await DownloadBitmapAsync(newest.ImageUrl);
 
                 if (posts.Count == 1)
                 {
@@ -121,7 +122,7 @@ namespace KopolArt.Mobile.Platforms.Android
                     int lineCount = Math.Min(posts.Count, MaxInboxLines);
                     for (int i = 0; i < lineCount; i++)
                     {
-                        inboxStyle.AddLine($"• {posts[i].Title}");
+                        inboxStyle.AddLine($"- {posts[i].Title}");
                     }
 
                     int hiddenCount = posts.Count - lineCount;
@@ -168,6 +169,14 @@ namespace KopolArt.Mobile.Platforms.Android
             {
                 System.Diagnostics.Debug.WriteLine($"[NewContentNotifier] Failed to show notification: {ex.Message}");
                 return false;
+            }
+            finally
+            {
+                if (bannerBitmap != null)
+                {
+                    bannerBitmap.Recycle();
+                    bannerBitmap.Dispose();
+                }
             }
         }
 

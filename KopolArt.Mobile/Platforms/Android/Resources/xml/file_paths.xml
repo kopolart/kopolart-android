@@ -1,15 +1,15 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
-	<external-files-path
-		name="external_files"
-		path="." />
-	<external-path
-		name="external_storage"
-		path="." />
-	<files-path
-		name="internal_files"
-		path="." />
 	<cache-path
-		name="cache"
-		path="." />
+		name="updates"
+		path="updates/" />
+	<files-path
+		name="offline_pages"
+		path="OfflinePages/" />
+	<external-files-path
+		name="external_downloads"
+		path="Download/" />
+	<external-path
+		name="public_downloads"
+		path="Download/" />
 </paths>

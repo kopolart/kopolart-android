@@ -129,7 +129,9 @@ public class BackupService(
 				}
 			}
 
-			if (!string.IsNullOrEmpty(backup.Data.Settings.LastVisitedUrl))
+			if (!string.IsNullOrEmpty(backup.Data.Settings.LastVisitedUrl)
+				&& !backup.Data.Settings.LastVisitedUrl.StartsWith("file://", StringComparison.OrdinalIgnoreCase)
+				&& Helpers.NavigationHelper.IsTrustedWebViewUrl(backup.Data.Settings.LastVisitedUrl))
 			{
 				settingsService.Settings.LastVisitedUrl = backup.Data.Settings.LastVisitedUrl;
 			}

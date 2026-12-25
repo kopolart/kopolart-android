@@ -151,7 +151,7 @@ namespace KopolArt.Mobile.Platforms.Android.Services
                     folderIntent,
                     PendingIntentFlags.UpdateCurrent | PendingIntentFlags.Immutable);
 
-                builder.AddAction(Resource.Drawable.ic_shortcut_download, "باز کردن پوشه", folderPendingIntent);
+                builder.AddAction(Resource.Drawable.ic_stat_download, "باز کردن فایل‌ها", folderPendingIntent);
             }
             catch (Exception ex)
             {
@@ -208,7 +208,7 @@ namespace KopolArt.Mobile.Platforms.Android.Services
 
                 viewIntent.ClipData = ClipData.NewRawUri((string?)null, uri);
 
-                var chooser = Intent.CreateChooser(viewIntent, "Open file");
+                var chooser = Intent.CreateChooser(viewIntent, "باز کردن فایل");
                 chooser?.AddFlags(ActivityFlags.NewTask);
                 return chooser;
             }

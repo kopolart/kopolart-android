@@ -219,9 +219,34 @@ namespace KopolArt.Mobile.Services
             return StoragePathHelper.ResolveUriToDisplayPath(localFilePath, fileName);
         }
 
+        private static bool IsSafeExternalPath(string? localFilePath)
+        {
+            if (string.IsNullOrWhiteSpace(localFilePath))
+                return true;
+            if (localFilePath.StartsWith("content://", StringComparison.OrdinalIgnoreCase))
+                return true;
+
+            try
+            {
+                var full = Path.GetFullPath(localFilePath);
+                var appDataRoot = Path.GetFullPath(FileSystem.AppDataDirectory);
+                if (!appDataRoot.EndsWith(Path.DirectorySeparatorChar))
+                    appDataRoot += Path.DirectorySeparatorChar;
+                return !full.StartsWith(appDataRoot, StringComparison.OrdinalIgnoreCase);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
         public async Task ImportDownloadsAsync(List<DownloadItem> incoming, bool overwrite)
         {
             if (incoming == null) return;
+
+            var safeIncoming = incoming
+                .Where(x => IsSafeExternalPath(x.LocalFilePath))
+                .ToList();
 
             await InitializeAsync();
             await _semaphore.WaitAsync();
@@ -230,11 +255,11 @@ namespace KopolArt.Mobile.Services
                 if (overwrite)
                 {
                     _items.Clear();
-                    _items.AddRange(incoming.OrderByDescending(x => x.DownloadedAtUtc));
+                    _items.AddRange(safeIncoming.OrderByDescending(x => x.DownloadedAtUtc));
                 }
                 else
                 {
-                    foreach (var item in incoming)
+                    foreach (var item in safeIncoming)
                     {
                         if (!_items.Any(x => x.Id == item.Id || (!string.IsNullOrEmpty(x.DownloadUrl) && string.Equals(x.DownloadUrl, item.DownloadUrl, StringComparison.OrdinalIgnoreCase))))
                         {

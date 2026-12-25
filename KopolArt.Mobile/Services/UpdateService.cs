@@ -217,32 +217,6 @@ namespace KopolArt.Mobile.Services
             return downloader.DownloadUpdateAsync(url, progressCallback, cancellationToken);
         }
 
-        public async Task<bool> VerifyFileSha256Async(string filePath, string? expectedSha256)
-        {
-            if (string.IsNullOrWhiteSpace(expectedSha256))
-            {
-                return true;
-            }
-
-            if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath))
-            {
-                return false;
-            }
-
-            try
-            {
-                await using var stream = File.OpenRead(filePath);
-                var hashBytes = await System.Security.Cryptography.SHA256.HashDataAsync(stream).ConfigureAwait(false);
-                var actualHex = Convert.ToHexString(hashBytes);
-                return string.Equals(actualHex, expectedSha256.Trim(), StringComparison.OrdinalIgnoreCase);
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"[UpdateService] SHA-256 verification error: {ex.Message}");
-                return false;
-            }
-        }
-
         /// <summary>
         /// True when the distribution store owns updates (Cafe Bazaar build). The UI must then
         /// redirect to the store instead of downloading and installing an APK.

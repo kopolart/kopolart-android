@@ -210,7 +210,8 @@ namespace KopolArt.Mobile.ViewModels
 
             try
             {
-                if (File.Exists(displayItem.FilePath))
+                if (Services.OfflinePageService.IsInsideOfflineDirectory(displayItem.FilePath)
+                    && File.Exists(displayItem.FilePath))
                 {
                     string contentType = displayItem.FilePath.EndsWith(".html", StringComparison.OrdinalIgnoreCase)
                         ? "text/html"
