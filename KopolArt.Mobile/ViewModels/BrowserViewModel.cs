@@ -18,6 +18,8 @@ namespace KopolArt.Mobile.ViewModels
         private readonly IUserService _userService;
         private readonly IOfflinePageService? _offlinePageService;
         private readonly ICompanionAppService? _companionAppService;
+        private readonly ICloudSyncService? _cloudSyncService;
+        private int _lastObservedWebUserId;
         private CancellationTokenSource? _retryCts;
         private int _retryCount;
         private bool _disposed;
@@ -34,6 +36,7 @@ namespace KopolArt.Mobile.ViewModels
         public IUserService UserService => _userService;
         public IOfflinePageService? OfflinePageService => _offlinePageService;
         public ICompanionAppService? CompanionAppService => _companionAppService;
+        public ICloudSyncService? CloudSyncService => _cloudSyncService;
 
         public event EventHandler? RequestReload;
         public event EventHandler? RequestShowPromo;
@@ -64,7 +67,8 @@ namespace KopolArt.Mobile.ViewModels
             ICustomAlertService customAlertService,
             IUserService userService,
             IOfflinePageService? offlinePageService = null,
-            ICompanionAppService? companionAppService = null)
+            ICompanionAppService? companionAppService = null,
+            ICloudSyncService? cloudSyncService = null)
         {
             _socialPromoService = socialPromoService;
             _updateService = updateService;
@@ -77,6 +81,8 @@ namespace KopolArt.Mobile.ViewModels
             _userService = userService;
             _offlinePageService = offlinePageService;
             _companionAppService = companionAppService;
+            _cloudSyncService = cloudSyncService;
+            _lastObservedWebUserId = (int)(_userService.GetCurrentUser()?.UserId ?? 0);
 
             InitializeWelcomeInfo();
             RetryCommand = new Command(OnRetry);
@@ -98,9 +104,16 @@ namespace KopolArt.Mobile.ViewModels
         {
             var welcomeInfo = _usageTrackerService.GetWelcomeInfo();
             var currentUser = _userService.GetCurrentUser();
-            if (currentUser != null && !string.IsNullOrWhiteSpace(currentUser.Name))
+            string? resolvedName = currentUser?.Name;
+            if (string.IsNullOrWhiteSpace(resolvedName) && _cloudSyncService is { IsSignedIn: true })
             {
-                var displayName = currentUser.Name.Trim();
+                resolvedName = !string.IsNullOrWhiteSpace(_cloudSyncService.DisplayName)
+                    ? _cloudSyncService.DisplayName
+                    : _cloudSyncService.AccountLabel;
+            }
+            if (!string.IsNullOrWhiteSpace(resolvedName))
+            {
+                var displayName = resolvedName.Trim();
                 if (displayName.Length > 20)
                 {
                     displayName = displayName.Substring(0, 18) + "...";

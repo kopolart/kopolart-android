@@ -43,7 +43,7 @@ namespace KopolArt.Mobile.Platforms.Android.Services
                 try
                 {
                     bundle = new Bundle();
-                    var remoteViews = new RemoteViews(context.PackageName, Resource.Layout.widget_quick_actions);
+                    var remoteViews = KopolArtWidgetProvider.BuildRemoteViews(context, appWidgetManager, AppWidgetManager.InvalidAppwidgetId);
                     bundle.PutParcelable(AppWidgetManager.ExtraAppwidgetPreview, remoteViews);
                 }
                 catch

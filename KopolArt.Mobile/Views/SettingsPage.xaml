@@ -693,7 +693,7 @@
                                    VerticalOptions="Center" />
                             <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
                                 <HorizontalStackLayout Spacing="6" VerticalOptions="Center">
-                                    <Label Text="اپلیکیشن رنگارت"
+                                    <Label Text="اپلیکیشن رنگ‌آرت"
                                            Style="{StaticResource CardRowTitleLabelStyle}" />
                                     <!-- <Border Style="{StaticResource CompanionAppBadgeBorderStyle}">
                                         <Label Text="{Binding CompanionAppBadgeText}"
@@ -711,15 +711,42 @@
                             </Border>
                         </Grid>
 
+                        <!-- WallArt Promo -->
+                        <BoxView Style="{StaticResource CardDividerBoxViewStyle}" />
+
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" VerticalOptions="Center">
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding OpenWallArtCommand}" />
+                            </Grid.GestureRecognizers>
+                            <Image Grid.Column="0"
+                                   Source="wallart_icon.png"
+                                   WidthRequest="42"
+                                   HeightRequest="42"
+                                   Aspect="AspectFit"
+                                   VerticalOptions="Center" />
+                            <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                                <Label Text="اپلیکیشن وال‌آرت"
+                                       Style="{StaticResource CardRowTitleLabelStyle}" />
+                                <Label Text="{Binding WallArtSubtitle}"
+                                       Style="{StaticResource CardRowSubtitleLabelStyle}"
+                                       MaxLines="2"
+                                       LineBreakMode="TailTruncation" />
+                            </VerticalStackLayout>
+                            <Border Grid.Column="2" Style="{StaticResource CompanionAppActionPillStyle}">
+                                <Label Text="{Binding WallArtButtonText}"
+                                       Style="{StaticResource CompanionAppActionPillLabelStyle}" />
+                            </Border>
+                        </Grid>
+
                         <BoxView Style="{StaticResource CardDividerBoxViewStyle}" />
 
                         <Grid ColumnDefinitions="*,Auto" VerticalOptions="Center">
                             <VerticalStackLayout Grid.Column="0" Spacing="2">
-                                <Label Text="نمایش یادآور دوره‌ای رنگارت"
+                                <Label Text="نمایش یادآور دوره‌ای رنگ‌آرت"
                                        FontSize="{StaticResource FontSize13_5}"
                                        FontFamily="KopolFontBold"
                                        TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
-                                <Label Text="یادآوری غیرمزاحم ‌بار در صورت نصب نبودن رنگارت"
+                                <Label Text="یادآوری غیرمزاحم ‌بار در صورت نصب نبودن رنگ‌آرت"
                                        FontSize="{StaticResource FontSize11_5}"
                                        FontFamily="KopolFontMedium"
                                        TextColor="{AppThemeBinding Light={StaticResource TextMutedLight}, Dark={StaticResource TextMutedDark}}" />

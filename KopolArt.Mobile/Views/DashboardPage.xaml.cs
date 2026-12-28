@@ -115,6 +115,8 @@ namespace KopolArt.Mobile.Views
             MainActivity.ShortcutActionReceived += OnShortcutActionReceived;
             MainActivity.DeepLinkReceived -= OnDeepLinkReceived;
             MainActivity.DeepLinkReceived += OnDeepLinkReceived;
+            MainActivity.SsoDeepLinkReceived -= OnSsoDeepLinkReceived;
+            MainActivity.SsoDeepLinkReceived += OnSsoDeepLinkReceived;
 #endif
         }
 
@@ -125,6 +127,7 @@ namespace KopolArt.Mobile.Views
 #if ANDROID
             MainActivity.ShortcutActionReceived -= OnShortcutActionReceived;
             MainActivity.DeepLinkReceived -= OnDeepLinkReceived;
+            MainActivity.SsoDeepLinkReceived -= OnSsoDeepLinkReceived;
 #endif
             if (OnlineUsersContainer != null)
             {
@@ -360,6 +363,15 @@ namespace KopolArt.Mobile.Views
         private async Task<bool> CheckAndNavigatePendingIntentAsync()
         {
 #if ANDROID
+            // Priority 0: Check pending companion SSO Deep Link (e.g. from RangArt)
+            var ssoDeepLink = MainActivity.PendingSsoDeepLink;
+            if (ssoDeepLink != null)
+            {
+                MainActivity.PendingSsoDeepLink = null;
+                await _viewModel.NavigateSsoDeepLinkAsync(ssoDeepLink);
+                return true;
+            }
+
             // Priority 1: Check pending Deep Link (e.g. user clicked website link externally)
             var deepLink = MainActivity.PendingDeepLinkUrl;
             if (!string.IsNullOrEmpty(deepLink))
@@ -387,6 +399,14 @@ namespace KopolArt.Mobile.Views
             MainThread.BeginInvokeOnMainThread(async () =>
             {
                 await _viewModel.NavigateDeepLinkAsync(url);
+            });
+        }
+
+        private void OnSsoDeepLinkReceived(object? sender, Models.PendingSsoDeepLink handoff)
+        {
+            MainThread.BeginInvokeOnMainThread(async () =>
+            {
+                await _viewModel.NavigateSsoDeepLinkAsync(handoff);
             });
         }
 

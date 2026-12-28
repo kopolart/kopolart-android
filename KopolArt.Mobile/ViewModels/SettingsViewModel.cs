@@ -94,7 +94,7 @@ namespace KopolArt.Mobile.ViewModels
 
         public bool ShowCompanionAppCard => SettingsSearchHelper.Matches(
             NormalizedSearchQuery,
-            "دیگر اپلیکیشن", "اپلیکیشن", "برنامه", "رنگارت", "یادآور", "دوره ای", "رنگ", "companion", "rangart", "app");
+            "دیگر اپلیکیشن", "اپلیکیشن", "برنامه", "رنگ‌آرت", "وال‌آرت", "وال ارت", "والپیپر", "یادآور", "دوره ای", "رنگ", "companion", "rangart", "wallart", "app");
 
         public bool ShowResetCard => SettingsSearchHelper.Matches(
             NormalizedSearchQuery,
@@ -365,6 +365,11 @@ namespace KopolArt.Mobile.ViewModels
         public string CompanionAppButtonText => _companionAppService?.ActionButtonText ?? "دریافت و نصب";
         public string CompanionAppSubtitle => _companionAppService?.CardSubtitle ?? "رنگ‌یاب ۶۰ فریم، قطره‌چکان عکس، هارمونی و والپیپر رنگی";
         public string CompanionAppBadgeText => _companionAppService?.IsCompanionInstalled == true ? "نصب‌شده" : "رایگان";
+
+        public string WallArtButtonText => _companionAppService?.WallArtActionButtonText ?? "دریافت و نصب";
+        public string WallArtSubtitle => _companionAppService?.WallArtSubtitle ?? "دانلود والپیپرهای موبایل کپل‌آرت، والپیپر چرخشی خودکار و ساخت والپیپر رنگی و پالتی";
+        public string WallArtBadgeText => _companionAppService?.IsWallArtInstalled == true ? "نصب‌شده" : "رایگان";
+        public ICommand OpenWallArtCommand { get; }
         public bool ShowCompanionAppPromo
         {
             get => _showCompanionAppPromo;
@@ -530,6 +535,14 @@ namespace KopolArt.Mobile.ViewModels
                     RefreshCompanionAppStatus();
                 }
             });
+            OpenWallArtCommand = new Command(async () =>
+            {
+                if (_companionAppService != null)
+                {
+                    await _companionAppService.OpenWallArtOrPromptInstallAsync();
+                    RefreshCompanionAppStatus();
+                }
+            });
 
             if (_cloudSyncService != null)
             {
@@ -595,6 +608,9 @@ namespace KopolArt.Mobile.ViewModels
             OnPropertyChanged(nameof(CompanionAppButtonText));
             OnPropertyChanged(nameof(CompanionAppSubtitle));
             OnPropertyChanged(nameof(CompanionAppBadgeText));
+            OnPropertyChanged(nameof(WallArtButtonText));
+            OnPropertyChanged(nameof(WallArtSubtitle));
+            OnPropertyChanged(nameof(WallArtBadgeText));
         }
 
         public void RefreshCloudSyncState()

@@ -33,6 +33,10 @@ namespace KopolArt.Mobile.ViewModels
             if (!confirm) return;
 
             await _settingsService.ClearAppDataAsync();
+            if (_cloudSyncService is { IsSignedIn: true })
+            {
+                await _cloudSyncService.SignOutAsync(clearWebViewCookies: false);
+            }
             RefreshStorageMetrics();
             await _customAlertService.ShowAlertAsync("موفق", "داده‌های مرورگر با موفقیت پاک شد.", "تأیید", AlertType.Success);
         }
@@ -49,6 +53,10 @@ namespace KopolArt.Mobile.ViewModels
             if (!confirm) return;
 
             await _settingsService.ClearCookiesAsync();
+            if (_cloudSyncService is { IsSignedIn: true })
+            {
+                await _cloudSyncService.SignOutAsync(clearWebViewCookies: false);
+            }
             RefreshStorageMetrics();
             await _customAlertService.ShowAlertAsync("موفق", "کوکی‌ها با موفقیت حذف شدند.", "تأیید", AlertType.Success);
         }

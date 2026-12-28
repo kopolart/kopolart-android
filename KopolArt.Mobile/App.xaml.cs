@@ -9,7 +9,12 @@ namespace KopolArt.Mobile
         private readonly ICloudSyncService _cloudSyncService;
         private readonly IServiceProvider _serviceProvider;
 
-        public App(IUsageTrackerService usageTrackerService, ISettingsService settingsService, ICloudSyncService cloudSyncService, IServiceProvider serviceProvider)
+        public App(
+            IUsageTrackerService usageTrackerService,
+            ISettingsService settingsService,
+            ICloudSyncService cloudSyncService,
+            IAppTelemetryService telemetryService,
+            IServiceProvider serviceProvider)
         {
             InitializeComponent();
             _usageTrackerService = usageTrackerService;
@@ -29,6 +34,7 @@ namespace KopolArt.Mobile
             // Initialize settings & cloud sync on launch
             _ = _settingsService.InitializeAsync();
             _ = _cloudSyncService.InitializeAsync();
+            _ = telemetryService.SendDailyPingAsync();
         }
 
         protected override Window CreateWindow(IActivationState? activationState)

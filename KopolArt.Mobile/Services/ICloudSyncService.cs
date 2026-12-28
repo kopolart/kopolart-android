@@ -39,7 +39,12 @@ public interface ICloudSyncService
     Task<CloudSyncActionResult> SyncNowAsync(bool silent = false);
     Task<CloudSyncActionResult> RestoreFromCloudAsync(bool overwrite);
     Task<(bool Exists, DateTime? UpdatedAtUtc, long SizeBytes, string? ErrorMessage)> CheckRemoteMetaAsync();
+    Task<string?> RequestWebSsoUrlAsync(string? targetUrl);
+    Task<bool> TryAdoptWebSessionAsync(int observedWebUserId);
     Task SignOutAsync();
+    Task SignOutAsync(bool clearWebViewCookies);
+    bool ShouldAttemptAutoWebSso(int currentWebUserId);
+    void MarkAutoWebSsoAttempted(int userId);
     void ScheduleAutoSync();
     bool ShouldShowLoginNudge(int launchCount);
     void MarkLoginNudgeShown();

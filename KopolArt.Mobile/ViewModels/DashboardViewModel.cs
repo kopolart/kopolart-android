@@ -752,6 +752,20 @@ namespace KopolArt.Mobile.ViewModels
             }
         }
 
+        public async Task NavigateSsoDeepLinkAsync(PendingSsoDeepLink handoff)
+        {
+            if (handoff == null || string.IsNullOrWhiteSpace(handoff.Url) || Shell.Current == null)
+                return;
+
+            string resolvedUrl = await SsoHandoffHelper.ResolveIncomingSsoUrlAsync(
+                handoff,
+                _cloudSyncService,
+                _userService,
+                _customAlertService);
+
+            await NavigateDeepLinkAsync(resolvedUrl);
+        }
+
         public void RefreshDashboardInfo()
         {
             var welcome = _usageTrackerService.GetWelcomeInfo();

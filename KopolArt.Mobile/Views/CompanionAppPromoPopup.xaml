@@ -48,7 +48,7 @@
                            Margin="0,0,0,10" />
 
                     <!-- Title -->
-                    <Label Text="رنگارت — ابزار تخصصی رنگ کپل‌آرت"
+                    <Label Text="رنگ‌آرت — ابزار تخصصی رنگ کپل‌آرت"
                            Style="{StaticResource PopupTitleLabelStyle}"
                            FontSize="17"
                            Margin="0,0,0,6" />

@@ -13,13 +13,18 @@
             public const string CcByLicense = "https://creativecommons.org/licenses/by/4.0/";
             public const string UpdateJsonUrl = "https://kopolart.ir/json/app-updates-android.json";
             public const string RangArtDirectDownload = "https://kopolart.ir/download-app/color-android";
+            public const string WallArtDirectDownload = "https://kopolart.ir/download-app/wallpaper-android";
             public const string UserLogin = "https://kopolart.ir/login";
             public const string UserRegister = "https://kopolart.ir/register";
             public const string AppAuthRequestOtp = "https://kopolart.ir/api/app-auth/request-otp";
             public const string AppAuthRegister = "https://kopolart.ir/api/app-auth/register";
             public const string AppAuthVerifyOtp = "https://kopolart.ir/api/app-auth/verify-otp";
             public const string AppAuthLogout = "https://kopolart.ir/api/app-auth/logout";
+            public const string AppAuthWebSsoTicket = "https://kopolart.ir/api/app-auth/web-sso-ticket";
+            public const string AppAuthFromWebSession = "https://kopolart.ir/api/app-auth/from-web-session";
+            public const string AppSsoEntry = "https://kopolart.ir/auth/app-sso";
             public const string AppSyncMobileBase = "https://kopolart.ir/api/app-sync/kopolart-android";
+            public const string AppTelemetryPing = "https://kopolart.ir/api/app-telemetry/ping";
             public const string UserProfileBase = "https://kopolart.ir/user/";
             public const string TopBarInfoUrl = "https://kopolart.ir/api/topbar-info";
 
@@ -158,6 +163,7 @@
         public static class CompanionAppPromo
         {
             public const string PackageName = "ir.kopolart.color";
+            public const string WallArtPackageName = "ir.kopolart.wallpaper";
             public const int InitialDelayDays = 3;
             public const int IntervalDays = 7;
         }

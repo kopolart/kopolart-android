@@ -52,6 +52,11 @@ namespace KopolArt.Mobile.ViewModels
         public string CompanionAppBadgeText => _companionAppService?.IsCompanionInstalled == true ? "نصب‌شده" : "رایگان";
         public ICommand OpenCompanionAppCommand { get; }
 
+        public string WallArtButtonText => _companionAppService?.WallArtActionButtonText ?? "دریافت و نصب";
+        public string WallArtSubtitle => _companionAppService?.WallArtSubtitle ?? "دانلود والپیپرهای موبایل کپل‌آرت، والپیپر چرخشی خودکار و ساخت والپیپر رنگی و پالتی";
+        public string WallArtBadgeText => _companionAppService?.IsWallArtInstalled == true ? "نصب‌شده" : "رایگان";
+        public ICommand OpenWallArtCommand { get; }
+
         public AboutViewModel(UpdateService updateService, ICustomAlertService customAlertService, IStoreRatingService? storeRatingService = null, ICompanionAppService? companionAppService = null)
         {
             _updateService = updateService;
@@ -64,6 +69,14 @@ namespace KopolArt.Mobile.ViewModels
                 if (_companionAppService != null)
                 {
                     await _companionAppService.OpenOrPromptInstallAsync();
+                    RefreshCompanionAppStatus();
+                }
+            });
+            OpenWallArtCommand = new Command(async () =>
+            {
+                if (_companionAppService != null)
+                {
+                    await _companionAppService.OpenWallArtOrPromptInstallAsync();
                     RefreshCompanionAppStatus();
                 }
             });
@@ -149,6 +162,9 @@ namespace KopolArt.Mobile.ViewModels
             OnPropertyChanged(nameof(CompanionAppButtonText));
             OnPropertyChanged(nameof(CompanionAppSubtitle));
             OnPropertyChanged(nameof(CompanionAppBadgeText));
+            OnPropertyChanged(nameof(WallArtButtonText));
+            OnPropertyChanged(nameof(WallArtSubtitle));
+            OnPropertyChanged(nameof(WallArtBadgeText));
         }
 
         private async Task CheckForUpdateAsync()

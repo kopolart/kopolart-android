@@ -1060,7 +1060,7 @@
 
                         <VerticalStackLayout Grid.Column="1" Spacing="3" VerticalOptions="Center">
                             <HorizontalStackLayout Spacing="6" VerticalOptions="Center">
-                                <Label Text="اپلیکیشن رنگارت"
+                                <Label Text="اپلیکیشن رنگ‌آرت"
                                        Style="{StaticResource CardRowTitleLabelStyle}" />
                                 <!-- <Border Style="{StaticResource CompanionAppBadgeBorderStyle}">
                                     <Label Text="{Binding CompanionAppBadgeText}"

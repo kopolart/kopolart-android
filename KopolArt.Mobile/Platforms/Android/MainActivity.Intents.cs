@@ -17,16 +17,33 @@ namespace KopolArt.Mobile.Platforms.Android
                 var url = intent.Data.ToString();
                 if (!string.IsNullOrEmpty(url) && IsKopolArtUrl(url))
                 {
-                    var handler = DeepLinkReceived;
-                    if (handler != null)
+                    var sso = TryExtractSsoDeepLink(intent, url);
+                    if (sso != null)
                     {
-                        handler.Invoke(this, url);
+                        var ssoHandler = SsoDeepLinkReceived;
+                        if (ssoHandler != null)
+                        {
+                            ssoHandler.Invoke(this, sso);
+                        }
+                        else
+                        {
+                            PendingSsoDeepLink = sso;
+                            PendingDeepLinkUrl = null;
+                        }
                     }
                     else
                     {
-                        // No subscriber yet (page not Loaded) - queue the link
-                        // so MainPage can consume it when it subscribes.
-                        PendingDeepLinkUrl = url;
+                        var handler = DeepLinkReceived;
+                        if (handler != null)
+                        {
+                            handler.Invoke(this, url);
+                        }
+                        else
+                        {
+                            // No subscriber yet (page not Loaded) - queue the link
+                            // so MainPage can consume it when it subscribes.
+                            PendingDeepLinkUrl = url;
+                        }
                     }
                 }
             }
@@ -40,8 +57,33 @@ namespace KopolArt.Mobile.Platforms.Android
             {
                 var url = intent.Data.ToString();
                 if (!string.IsNullOrEmpty(url) && IsKopolArtUrl(url))
-                    PendingDeepLinkUrl = url;
+                {
+                    var sso = TryExtractSsoDeepLink(intent, url);
+                    if (sso != null)
+                    {
+                        PendingSsoDeepLink = sso;
+                        PendingDeepLinkUrl = null;
+                    }
+                    else
+                    {
+                        PendingDeepLinkUrl = url;
+                    }
+                }
             }
+        }
+
+        private static Models.PendingSsoDeepLink? TryExtractSsoDeepLink(Intent intent, string url)
+        {
+            if (!intent.HasExtra("kopolart_sso_ticket"))
+                return null;
+
+            var ticket = intent.GetStringExtra("kopolart_sso_ticket");
+            if (!Helpers.SsoHandoffHelper.IsValidTicketFormat(ticket))
+                return null;
+
+            var expectedUserId = intent.GetIntExtra("kopolart_sso_user_id", 0);
+            var sourceApp = intent.GetStringExtra("kopolart_source_app");
+            return new Models.PendingSsoDeepLink(url, ticket!, expectedUserId, sourceApp);
         }
 
         private void ExtractShortcutAction(Intent? intent)

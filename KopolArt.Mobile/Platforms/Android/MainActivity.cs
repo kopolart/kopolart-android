@@ -73,6 +73,16 @@ namespace KopolArt.Mobile.Platforms.Android
         /// </summary>
         public static event EventHandler<string>? DeepLinkReceived;
 
+        /// <summary>
+        /// Holds a pending companion-app deep link carrying a short-lived one-time SSO ticket.
+        /// </summary>
+        public static Models.PendingSsoDeepLink? PendingSsoDeepLink { get; set; }
+
+        /// <summary>
+        /// Fired when a companion-app SSO deep link arrives while the app is already running.
+        /// </summary>
+        public static event EventHandler<Models.PendingSsoDeepLink>? SsoDeepLinkReceived;
+
         // ─── Launcher shortcuts support ───────────────────────────────────────
         public static string? PendingShortcutAction { get; set; }
         public static event EventHandler<string>? ShortcutActionReceived;

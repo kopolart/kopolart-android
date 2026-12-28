@@ -28,6 +28,7 @@ namespace KopolArt.Mobile.Extensions
                 services.AddSingleton<IStoreRatingService, StoreRatingService>();
                 services.AddSingleton<IBackupService, BackupService>();
                 services.AddSingleton<ICloudSyncService, CloudSyncService>();
+                services.AddSingleton<IAppTelemetryService, AppTelemetryService>();
                 services.AddSingleton<IUserService, UserService>();
                 services.AddSingleton<IAppVisitTrackerService, AppVisitTrackerService>();
                 services.AddSingleton<IOnlineUsersService, OnlineUsersService>();

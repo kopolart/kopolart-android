@@ -15,6 +15,7 @@ namespace KopolArt.Mobile.Views
         private readonly BrowserFindInPageCoordinator _findCoordinator = new();
         private readonly IAppVisitTrackerService? _visitTrackerService;
         private string _targetUrl = string.Empty;
+        private bool _isInitialNavigationStarted;
 
         public string TargetUrl
         {
@@ -22,7 +23,7 @@ namespace KopolArt.Mobile.Views
             set
             {
                 _targetUrl = value;
-                if (!string.IsNullOrWhiteSpace(_targetUrl) && WebBrowser != null)
+                if (_isInitialNavigationStarted && !string.IsNullOrWhiteSpace(_targetUrl) && WebBrowser != null)
                 {
                     WebBrowser.Source = _targetUrl;
                 }
@@ -80,15 +81,11 @@ namespace KopolArt.Mobile.Views
                 AppVersionLabel);
         }
 
-        private void OnPageLoaded(object? sender, EventArgs e)
+        private async void OnPageLoaded(object? sender, EventArgs e)
         {
             if (string.IsNullOrWhiteSpace(_targetUrl))
             {
                 _targetUrl = _viewModel.SettingsService.SessionLastVisitedUrl ?? Constants.Urls.Home;
-            }
-            if (WebBrowser.Source == null && !string.IsNullOrWhiteSpace(_targetUrl))
-            {
-                WebBrowser.Source = _targetUrl;
             }
 
             UnsubscribeEvents();
@@ -121,6 +118,16 @@ namespace KopolArt.Mobile.Views
                         System.Diagnostics.Debug.WriteLine($"[BrowserPage] Welcome card fade-in failed: {ex.Message}");
                     }
                 });
+            }
+
+            if (!_isInitialNavigationStarted && !string.IsNullOrWhiteSpace(_targetUrl))
+            {
+                _isInitialNavigationStarted = true;
+                string initialUrl = await _viewModel.ResolveInitialBrowserUrlAsync(_targetUrl);
+                if (IsLoaded && WebBrowser != null && WebBrowser.Source == null)
+                {
+                    WebBrowser.Source = initialUrl;
+                }
             }
         }
 
@@ -167,6 +174,7 @@ namespace KopolArt.Mobile.Views
         {
             UnsubscribeEvents();
             MainActivity.DeepLinkReceived += OnDeepLinkReceived;
+            MainActivity.SsoDeepLinkReceived += OnSsoDeepLinkReceived;
             ThemeBridge.ThemeModeChanged += OnThemeModeChangedFromBridge;
             NavigationBridge.DoubleTapped += OnDoubleTapReturned;
             NavigationBridge.UrlChanged += OnUrlChangedFromBridge;
@@ -187,6 +195,7 @@ namespace KopolArt.Mobile.Views
         private void UnsubscribeEvents()
         {
             MainActivity.DeepLinkReceived -= OnDeepLinkReceived;
+            MainActivity.SsoDeepLinkReceived -= OnSsoDeepLinkReceived;
             ThemeBridge.ThemeModeChanged -= OnThemeModeChangedFromBridge;
             NavigationBridge.DoubleTapped -= OnDoubleTapReturned;
             NavigationBridge.UrlChanged -= OnUrlChangedFromBridge;
@@ -616,7 +625,7 @@ namespace KopolArt.Mobile.Views
             });
         }
 
-        private void OnDeepLinkReceived(object? sender, string url)
+        private async void OnDeepLinkReceived(object? sender, string url)
         {
             if (string.IsNullOrWhiteSpace(url)
                 || url.StartsWith("file://", StringComparison.OrdinalIgnoreCase)
@@ -625,9 +634,38 @@ namespace KopolArt.Mobile.Views
                 return;
             }
 
+            string targetUrl = await _viewModel.ResolveInitialBrowserUrlAsync(url);
+
             MainThread.BeginInvokeOnMainThread(() =>
             {
-                WebBrowser.Source = url;
+                if (IsLoaded && WebBrowser != null)
+                {
+                    WebBrowser.Source = targetUrl;
+                }
+            });
+        }
+
+        private async void OnSsoDeepLinkReceived(object? sender, Models.PendingSsoDeepLink handoff)
+        {
+            if (string.IsNullOrWhiteSpace(handoff.Url)
+                || handoff.Url.StartsWith("file://", StringComparison.OrdinalIgnoreCase)
+                || !Helpers.NavigationHelper.IsTrustedWebViewUrl(handoff.Url))
+            {
+                return;
+            }
+
+            string targetUrl = await Helpers.SsoHandoffHelper.ResolveIncomingSsoUrlAsync(
+                handoff,
+                _viewModel.CloudSyncService,
+                _viewModel.UserService,
+                _viewModel.CustomAlertService);
+
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                if (WebBrowser != null)
+                {
+                    WebBrowser.Source = targetUrl;
+                }
             });
         }
 

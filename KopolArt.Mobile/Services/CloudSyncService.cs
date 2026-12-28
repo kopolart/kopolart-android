@@ -30,6 +30,9 @@ public sealed class CloudSyncService(
     private bool _eventsSubscribed;
     private bool _isApplyingRemote;
     private bool _isSavingCloudMeta;
+    private int _lastWebSsoAttemptUserId;
+    private int _lastWebAdoptAttemptUserId;
+    private bool _isAdoptingWebSession;
 
     public bool IsSignedIn => !string.IsNullOrEmpty(_cachedToken);
     public bool AutoSyncEnabled => IsSignedIn && settingsService.Settings.AutoCloudSyncEnabled;
@@ -42,7 +45,11 @@ public sealed class CloudSyncService(
 
     private static HttpClient CreateHttpClient()
     {
-        var client = new HttpClient { Timeout = TimeSpan.FromSeconds(25) };
+        var handler = new HttpClientHandler
+        {
+            UseCookies = false
+        };
+        var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(25) };
         client.DefaultRequestHeaders.UserAgent.ParseAdd(Constants.Network.AppUserAgent);
         client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
         return client;
@@ -78,13 +85,26 @@ public sealed class CloudSyncService(
             using var response = await _httpClient.PostAsync(Constants.Urls.AppAuthRequestOtp, content).ConfigureAwait(false);
             var body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
 
-            var dto = string.IsNullOrWhiteSpace(body)
-                ? null
-                : JsonSerializer.Deserialize(body, AppJsonContext.Default.AppAuthOtpResponse);
+            var dto = TryDeserializeOtpResponse(body);
+
+            if (response.StatusCode == HttpStatusCode.TooManyRequests)
+            {
+                return new CloudOtpRequestResult(
+                    false,
+                    "rate_limited",
+                    null,
+                    0,
+                    dto?.Message ?? TryReadErrorMessage(body) ?? "تعداد درخواست‌ها زیاد است. لطفاً چند دقیقه دیگر دوباره تلاش کنید.");
+            }
 
             if (!response.IsSuccessStatusCode || dto == null)
             {
-                return new CloudOtpRequestResult(false, "error", null, 0, dto?.Message ?? "ارتباط با سرور کپل‌آرت برقرار نشد.");
+                return new CloudOtpRequestResult(
+                    false,
+                    dto?.Status ?? "error",
+                    null,
+                    0,
+                    dto?.Message ?? TryReadErrorMessage(body) ?? "ارتباط با سرور کپل‌آرت برقرار نشد.");
             }
 
             bool ok = string.Equals(dto.Status, "ok", StringComparison.OrdinalIgnoreCase);
@@ -114,9 +134,17 @@ public sealed class CloudSyncService(
             using var response = await _httpClient.PostAsync(Constants.Urls.AppAuthRegister, content).ConfigureAwait(false);
             var body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
 
-            var dto = string.IsNullOrWhiteSpace(body)
-                ? null
-                : JsonSerializer.Deserialize(body, AppJsonContext.Default.AppAuthOtpResponse);
+            var dto = TryDeserializeOtpResponse(body);
+
+            if (response.StatusCode == HttpStatusCode.TooManyRequests)
+            {
+                return new CloudOtpRequestResult(
+                    false,
+                    "rate_limited",
+                    null,
+                    0,
+                    dto?.Message ?? TryReadErrorMessage(body) ?? "تعداد تلاش‌های ثبت‌نام زیاد است. لطفاً چند دقیقه دیگر دوباره تلاش کنید.");
+            }
 
             if (!response.IsSuccessStatusCode || dto == null)
             {
@@ -125,7 +153,7 @@ public sealed class CloudSyncService(
                     dto?.Status ?? "error",
                     null,
                     0,
-                    dto?.Message ?? "ثبت‌نام انجام نشد. لطفاً اطلاعات را بررسی کنید و دوباره تلاش کنید.");
+                    dto?.Message ?? TryReadErrorMessage(body) ?? "ثبت‌نام انجام نشد. لطفاً اطلاعات را بررسی کنید و دوباره تلاش کنید.");
             }
 
             bool ok = string.Equals(dto.Status, "ok", StringComparison.OrdinalIgnoreCase);
@@ -173,6 +201,8 @@ public sealed class CloudSyncService(
             await WriteTokenSafeAsync(dto.AccessToken).ConfigureAwait(false);
             _cachedToken = dto.AccessToken;
             _tokenLoaded = true;
+            _lastWebSsoAttemptUserId = 0;
+            _lastWebAdoptAttemptUserId = 0;
 
             var label = string.IsNullOrWhiteSpace(dto.MaskedContact) ? dto.DisplayName : dto.MaskedContact;
             await SaveCloudSettingsAsync(s =>
@@ -218,6 +248,15 @@ public sealed class CloudSyncService(
                 await ClearLocalSessionAsync().ConfigureAwait(false);
                 return (false, null, 0, "نشست شما منقضی شده است.");
             }
+
+            if (response.StatusCode == HttpStatusCode.Forbidden)
+            {
+                await ClearLocalSessionAsync().ConfigureAwait(false);
+                return (false, null, 0, "این نشست متعلق به این برنامه نیست. لطفاً دوباره وارد شوید.");
+            }
+
+            if (response.StatusCode == HttpStatusCode.TooManyRequests)
+                return (false, null, 0, "تعداد درخواست‌ها زیاد است. لطفاً کمی بعد دوباره تلاش کنید.");
 
             if (!response.IsSuccessStatusCode)
                 return (false, null, 0, "دریافت اطلاعات بکاپ ابری ممکن نشد.");
@@ -279,6 +318,17 @@ public sealed class CloudSyncService(
                 return new CloudSyncActionResult(false, false, true, "نشست شما منقضی شده است. لطفاً دوباره وارد شوید.");
             }
 
+            if (response.StatusCode == HttpStatusCode.Forbidden)
+            {
+                await ClearLocalSessionAsync().ConfigureAwait(false);
+                return new CloudSyncActionResult(false, false, true, "این نشست متعلق به این برنامه نیست. لطفاً دوباره وارد شوید.");
+            }
+
+            if (response.StatusCode == HttpStatusCode.TooManyRequests)
+            {
+                return new CloudSyncActionResult(false, false, false, TryReadErrorMessage(body) ?? "تعداد درخواست‌ها زیاد است. لطفاً کمی بعد دوباره تلاش کنید.");
+            }
+
             if (!response.IsSuccessStatusCode)
             {
                 return new CloudSyncActionResult(false, false, false, TryReadErrorMessage(body) ?? "ذخیره بکاپ ابری ناموفق بود.");
@@ -326,6 +376,15 @@ public sealed class CloudSyncService(
                 return new CloudSyncActionResult(false, false, true, "نشست شما منقضی شده است.");
             }
 
+            if (response.StatusCode == HttpStatusCode.Forbidden)
+            {
+                await ClearLocalSessionAsync().ConfigureAwait(false);
+                return new CloudSyncActionResult(false, false, true, "این نشست متعلق به این برنامه نیست. لطفاً دوباره وارد شوید.");
+            }
+
+            if (response.StatusCode == HttpStatusCode.TooManyRequests)
+                return new CloudSyncActionResult(false, false, false, TryReadErrorMessage(body) ?? "تعداد درخواست‌ها زیاد است. لطفاً کمی بعد دوباره تلاش کنید.");
+
             if (response.StatusCode == HttpStatusCode.NotFound)
                 return new CloudSyncActionResult(false, false, false, "بکاپ ابری برای حساب شما پیدا نشد.");
 
@@ -361,7 +420,176 @@ public sealed class CloudSyncService(
         }
     }
 
-    public async Task SignOutAsync()
+    public bool ShouldAttemptAutoWebSso(int currentWebUserId)
+    {
+        if (!IsSignedIn || UserId <= 0)
+            return false;
+
+        if (currentWebUserId == UserId)
+            return false;
+
+        return _lastWebSsoAttemptUserId != UserId;
+    }
+
+    public void MarkAutoWebSsoAttempted(int userId)
+    {
+        _lastWebSsoAttemptUserId = userId;
+    }
+
+    public async Task<string?> RequestWebSsoUrlAsync(string? targetUrl)
+    {
+        await InitializeAsync().ConfigureAwait(false);
+        if (!IsSignedIn)
+            return null;
+
+        try
+        {
+            string returnUrl = "/";
+            if (!string.IsNullOrWhiteSpace(targetUrl) &&
+                Uri.TryCreate(targetUrl, UriKind.Absolute, out var targetUri) &&
+                Helpers.NavigationHelper.IsKopolArtDomain(targetUri) &&
+                string.Equals(targetUri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+            {
+                var pq = targetUri.PathAndQuery;
+                if (!pq.StartsWith("/auth/app-sso", StringComparison.OrdinalIgnoreCase) &&
+                    !pq.StartsWith("/logoff", StringComparison.OrdinalIgnoreCase))
+                {
+                    returnUrl = pq;
+                }
+            }
+
+            var payload = new AppWebSsoTicketRequest { ReturnUrl = returnUrl };
+            var json = JsonSerializer.Serialize(payload, AppJsonContext.Default.AppWebSsoTicketRequest);
+            using var req = new HttpRequestMessage(HttpMethod.Post, Constants.Urls.AppAuthWebSsoTicket)
+            {
+                Content = new StringContent(json, Encoding.UTF8, "application/json")
+            };
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _cachedToken);
+
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(4));
+            using var response = await _httpClient.SendAsync(req, cts.Token).ConfigureAwait(false);
+
+            if (response.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                await ClearLocalSessionAsync(clearWebViewCookies: false).ConfigureAwait(false);
+                return null;
+            }
+
+            if (!response.IsSuccessStatusCode)
+                return null;
+
+            var body = await response.Content.ReadAsStringAsync(cts.Token).ConfigureAwait(false);
+            var dto = JsonSerializer.Deserialize(body, AppJsonContext.Default.AppWebSsoTicketResponse);
+            if (dto == null ||
+                string.IsNullOrWhiteSpace(dto.SsoUrl) ||
+                !Uri.TryCreate(dto.SsoUrl, UriKind.Absolute, out var ssoUri) ||
+                !string.Equals(ssoUri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase) ||
+                !Helpers.NavigationHelper.IsKopolArtDomain(ssoUri))
+            {
+                return null;
+            }
+
+            return dto.SsoUrl;
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[CloudSync] RequestWebSsoUrl error: {ex.Message}");
+            return null;
+        }
+    }
+
+    public async Task<bool> TryAdoptWebSessionAsync(int observedWebUserId)
+    {
+        if (observedWebUserId <= 0)
+            return false;
+
+        await InitializeAsync().ConfigureAwait(false);
+
+        if (IsSignedIn && UserId == observedWebUserId)
+            return false;
+
+        if (_isAdoptingWebSession || _lastWebAdoptAttemptUserId == observedWebUserId)
+            return false;
+
+#if ANDROID
+        _isAdoptingWebSession = true;
+        _lastWebAdoptAttemptUserId = observedWebUserId;
+        try
+        {
+            var cookieManager = Android.Webkit.CookieManager.Instance;
+            if (cookieManager == null)
+                return false;
+
+            try { cookieManager.Flush(); } catch { /* ignore */ }
+            var cookieHeader = cookieManager.GetCookie("https://kopolart.ir");
+            if (string.IsNullOrWhiteSpace(cookieHeader) ||
+                !cookieHeader.Contains(".KopolArt.Auth=", StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            string deviceName = $"{DeviceInfo.Current.Manufacturer} {DeviceInfo.Current.Model}".Trim();
+            if (string.IsNullOrWhiteSpace(deviceName))
+                deviceName = "Android Device";
+
+            var payload = new AppAuthAdoptWebSessionRequest
+            {
+                AppKey = AppKey,
+                DeviceName = deviceName
+            };
+            var json = JsonSerializer.Serialize(payload, AppJsonContext.Default.AppAuthAdoptWebSessionRequest);
+            using var req = new HttpRequestMessage(HttpMethod.Post, Constants.Urls.AppAuthFromWebSession)
+            {
+                Content = new StringContent(json, Encoding.UTF8, "application/json")
+            };
+            req.Headers.Add("X-KopolArt-App", AppKey);
+            req.Headers.TryAddWithoutValidation("Cookie", cookieHeader);
+
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+            using var response = await _httpClient.SendAsync(req, cts.Token).ConfigureAwait(false);
+            if (!response.IsSuccessStatusCode)
+                return false;
+
+            var body = await response.Content.ReadAsStringAsync(cts.Token).ConfigureAwait(false);
+            var dto = JsonSerializer.Deserialize(body, AppJsonContext.Default.AppAuthVerifyResponse);
+            if (dto == null || string.IsNullOrWhiteSpace(dto.AccessToken))
+                return false;
+
+            await WriteTokenSafeAsync(dto.AccessToken).ConfigureAwait(false);
+            _cachedToken = dto.AccessToken;
+            _tokenLoaded = true;
+            _lastWebSsoAttemptUserId = dto.UserId;
+
+            var label = string.IsNullOrWhiteSpace(dto.MaskedContact) ? dto.DisplayName : dto.MaskedContact;
+            await SaveCloudSettingsAsync(s =>
+            {
+                s.CloudAccountLabel = label;
+                s.CloudUserId = dto.UserId;
+                s.CloudDisplayName = string.IsNullOrWhiteSpace(dto.DisplayName) ? null : dto.DisplayName.Trim();
+                s.AutoCloudSyncEnabled = true;
+                s.LastCloudSyncHash = null;
+            }).ConfigureAwait(false);
+            RaiseStateChanged();
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[CloudSync] TryAdoptWebSession error: {ex.Message}");
+            _lastWebAdoptAttemptUserId = 0;
+            return false;
+        }
+        finally
+        {
+            _isAdoptingWebSession = false;
+        }
+#else
+        return false;
+#endif
+    }
+
+    public Task SignOutAsync() => SignOutAsync(clearWebViewCookies: true);
+
+    public async Task SignOutAsync(bool clearWebViewCookies)
     {
         try
         {
@@ -378,7 +606,7 @@ public sealed class CloudSyncService(
         }
         finally
         {
-            await ClearLocalSessionAsync().ConfigureAwait(false);
+            await ClearLocalSessionAsync(clearWebViewCookies).ConfigureAwait(false);
         }
     }
 
@@ -483,14 +711,21 @@ public sealed class CloudSyncService(
         MarkLoginNudgeShown();
     }
 
-    private async Task ClearLocalSessionAsync()
+    private async Task ClearLocalSessionAsync(bool clearWebViewCookies = false)
     {
         lock (_debounceLock)
         {
             try { _debounceCts?.Cancel(); } catch (ObjectDisposedException) { }
         }
         _cachedToken = null;
+        _lastWebSsoAttemptUserId = 0;
+        _lastWebAdoptAttemptUserId = 0;
         try { SecureStorage.Default.Remove(TokenStorageKey); } catch { }
+
+        if (clearWebViewCookies)
+        {
+            ClearAuthCookiesFromWebView();
+        }
 
         await SaveCloudSettingsAsync(s =>
         {
@@ -501,6 +736,40 @@ public sealed class CloudSyncService(
             s.LastCloudSyncHash = null;
         }).ConfigureAwait(false);
         RaiseStateChanged();
+    }
+
+    private static void ClearAuthCookiesFromWebView()
+    {
+#if ANDROID
+        try
+        {
+            var cm = Android.Webkit.CookieManager.Instance;
+            if (cm == null) return;
+
+            var urls = new[] { "https://kopolart.ir", "https://www.kopolart.ir" };
+            var expiries = new[]
+            {
+                ".KopolArt.Auth=; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=/; Secure; HttpOnly; SameSite=Lax",
+                ".KopolArt.Auth=; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=/; Domain=.kopolart.ir; Secure; HttpOnly; SameSite=Lax",
+                $"{Constants.Keys.UserCookieName}=; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=/; Secure; SameSite=Lax",
+                $"{Constants.Keys.UserCookieName}=; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=/; Domain=.kopolart.ir; Secure; SameSite=Lax"
+            };
+
+            foreach (var url in urls)
+            {
+                foreach (var cookie in expiries)
+                {
+                    cm.SetCookie(url, cookie);
+                }
+            }
+
+            cm.Flush();
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[CloudSync] ClearAuthCookies error: {ex.Message}");
+        }
+#endif
     }
 
     private async Task SaveCloudSettingsAsync(Action<AppSettings> mutator)
@@ -533,6 +802,20 @@ public sealed class CloudSyncService(
         catch (Exception ex)
         {
             Debug.WriteLine($"[CloudSync] SecureStorage write error: {ex.Message}");
+        }
+    }
+
+    private static AppAuthOtpResponse? TryDeserializeOtpResponse(string body)
+    {
+        if (string.IsNullOrWhiteSpace(body))
+            return null;
+        try
+        {
+            return JsonSerializer.Deserialize(body, AppJsonContext.Default.AppAuthOtpResponse);
+        }
+        catch
+        {
+            return null;
         }
     }
 

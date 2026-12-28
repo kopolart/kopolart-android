@@ -64,11 +64,15 @@ namespace KopolArt.Mobile.ViewModels
                 _hasSuccessfullyLoadedPage = true;
                 // Refresh user welcome info upon navigation completion
                 InitializeWelcomeInfo();
-                // Record history and last visited url
-                if (!string.IsNullOrWhiteSpace(currentUrl) && !currentUrl.StartsWith("about:", StringComparison.OrdinalIgnoreCase))
+                // Record history and last visited url (skip transient SSO handoff URLs)
+                bool isTransientAuth = SsoHandoffHelper.IsTransientAuthUrl(currentUrl);
+                if (!string.IsNullOrWhiteSpace(currentUrl) &&
+                    !currentUrl.StartsWith("about:", StringComparison.OrdinalIgnoreCase) &&
+                    !isTransientAuth)
                 {
                     _ = _historyService.AddVisitAsync(currentTitle ?? currentUrl, currentUrl);
                     UpdateLastVisitedUrl(currentUrl);
+                    _ = SyncAuthStateAfterNavigationAsync(currentUrl);
                 }
                 // Record network consumption delta
                 _networkStatsService.RecordTrafficDelta();
@@ -149,9 +153,75 @@ namespace KopolArt.Mobile.ViewModels
                 ShowErrorOnMainThread();
             }
         }
+
+        public async Task<string> ResolveInitialBrowserUrlAsync(string targetUrl)
+        {
+            if (string.IsNullOrWhiteSpace(targetUrl) ||
+                _cloudSyncService == null ||
+                targetUrl.StartsWith("file://", StringComparison.OrdinalIgnoreCase) ||
+                SsoHandoffHelper.IsTransientAuthUrl(targetUrl))
+            {
+                return targetUrl;
+            }
+
+            if (!Uri.TryCreate(targetUrl, UriKind.Absolute, out var uri) ||
+                !NavigationHelper.IsKopolArtDomain(uri) ||
+                !string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+            {
+                return targetUrl;
+            }
+
+            await _cloudSyncService.InitializeAsync();
+            int currentWebUserId = (int)(_userService.GetCurrentUser()?.UserId ?? 0);
+            _lastObservedWebUserId = currentWebUserId;
+
+            if (_cloudSyncService.ShouldAttemptAutoWebSso(currentWebUserId))
+            {
+                _cloudSyncService.MarkAutoWebSsoAttempted(_cloudSyncService.UserId);
+                var ssoUrl = await _cloudSyncService.RequestWebSsoUrlAsync(targetUrl);
+                if (!string.IsNullOrWhiteSpace(ssoUrl))
+                {
+                    return ssoUrl;
+                }
+            }
+
+            return targetUrl;
+        }
+
+        private async Task SyncAuthStateAfterNavigationAsync(string currentUrl)
+        {
+            if (_cloudSyncService == null ||
+                currentUrl.StartsWith("file://", StringComparison.OrdinalIgnoreCase) ||
+                !Uri.TryCreate(currentUrl, UriKind.Absolute, out var uri) ||
+                !NavigationHelper.IsKopolArtDomain(uri))
+            {
+                return;
+            }
+
+            await _cloudSyncService.InitializeAsync();
+            int currentWebUserId = (int)(_userService.GetCurrentUser()?.UserId ?? 0);
+            int previousWebUserId = _lastObservedWebUserId;
+            _lastObservedWebUserId = currentWebUserId;
+
+            if (currentWebUserId > 0)
+            {
+                if (!_cloudSyncService.IsSignedIn || _cloudSyncService.UserId != currentWebUserId)
+                {
+                    await _cloudSyncService.TryAdoptWebSessionAsync(currentWebUserId);
+                }
+            }
+            else if (previousWebUserId > 0 && _cloudSyncService.IsSignedIn)
+            {
+                // User logged out inside WebView; mirror logout to Cloud Sync so SSO won't silently log them back in.
+                await _cloudSyncService.SignOutAsync(clearWebViewCookies: false);
+            }
+        }
+
         public void UpdateLastVisitedUrl(string? url)
         {
-            if (string.IsNullOrWhiteSpace(url) || url.StartsWith("about:", StringComparison.OrdinalIgnoreCase))
+            if (string.IsNullOrWhiteSpace(url) ||
+                url.StartsWith("about:", StringComparison.OrdinalIgnoreCase) ||
+                SsoHandoffHelper.IsTransientAuthUrl(url))
                 return;
             if (Uri.TryCreate(url, UriKind.Absolute, out var uri) && NavigationHelper.IsInternalUrl(uri))
             {
@@ -160,6 +230,7 @@ namespace KopolArt.Mobile.ViewModels
                 _ = _settingsService.SaveSettingsAsync(_settingsService.Settings);
             }
         }
+
         public void OnPromoClosed()
         {
             _ = CheckForUpdatesAsync();

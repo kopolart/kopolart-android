@@ -40,11 +40,15 @@ namespace KopolArt.Mobile.Models
     [JsonSerializable(typeof(AppAuthOtpResponse))]
     [JsonSerializable(typeof(AppAuthVerifyRequest))]
     [JsonSerializable(typeof(AppAuthVerifyResponse))]
+    [JsonSerializable(typeof(AppWebSsoTicketRequest))]
+    [JsonSerializable(typeof(AppWebSsoTicketResponse))]
+    [JsonSerializable(typeof(AppAuthAdoptWebSessionRequest))]
     [JsonSerializable(typeof(AppSyncMetaResponse))]
     [JsonSerializable(typeof(AppSyncUploadRequest))]
     [JsonSerializable(typeof(AppSyncUploadResponse))]
     [JsonSerializable(typeof(AppSyncDownloadResponse))]
     [JsonSerializable(typeof(AppSyncErrorResponse))]
+    [JsonSerializable(typeof(AppTelemetryPingRequest))]
     public partial class AppJsonContext : JsonSerializerContext
     {
     }

@@ -1,10 +1,14 @@
-﻿using KopolArt.Mobile.Helpers;
+﻿using System.Text.RegularExpressions;
+using KopolArt.Mobile.Helpers;
 using KopolArt.Mobile.Services;
 
 namespace KopolArt.Mobile.Views;
 
 public partial class CloudSyncLoginPopup : ContentView
 {
+    private static readonly Regex PersianNameRegex = new(@"^[\u0621-\u0629\u062A-\u063A\u0641-\u064A\u067E\u0686\u0698\u06AF\u06A9\u06CC\u200C\u200F ]+$", RegexOptions.Compiled);
+    private static readonly Regex EmailRegex = new(@"^[^@\s]+@[^@\s]+\.[^@\s]+$", RegexOptions.Compiled);
+    private static readonly Regex PhoneRegex = new(@"^09\d{9}$", RegexOptions.Compiled);
     private ICloudSyncService? _cloudSyncService;
     private CancellationTokenSource? _timerCts;
     private string _currentContact = string.Empty;
@@ -108,10 +112,10 @@ public partial class CloudSyncLoginPopup : ContentView
         if (_isBusy || _cloudSyncService == null)
             return;
 
-        var contact = (ContactEntry.Text ?? string.Empty).Trim();
-        if (string.IsNullOrWhiteSpace(contact))
+        var contact = NormalizeDigits(ContactEntry.Text).Trim();
+        if (string.IsNullOrWhiteSpace(contact) || (!EmailRegex.IsMatch(contact) && !PhoneRegex.IsMatch(contact)))
         {
-            ShowStatus("لطفاً شماره موبایل یا ایمیل خود را وارد کنید.", isError: true);
+            ShowStatus("لطفاً شماره موبایل معتبر (با 09) یا ایمیل صحیح وارد کنید.", isError: true);
             return;
         }
 
@@ -127,19 +131,25 @@ public partial class CloudSyncLoginPopup : ContentView
         if (_isBusy || _cloudSyncService == null)
             return;
 
-        var name = (RegisterNameEntry.Text ?? string.Empty).Trim();
+        var name = NormalizePersianName(RegisterNameEntry.Text);
         var email = (RegisterEmailEntry.Text ?? string.Empty).Trim().ToLowerInvariant();
-        var phone = (RegisterPhoneEntry.Text ?? string.Empty).Trim();
+        var phone = NormalizeDigits(RegisterPhoneEntry.Text).Replace(" ", string.Empty).Replace("-", string.Empty).Trim();
 
-        if (name.Length < 3)
+        if (name.Length is < 3 or > 75 || !PersianNameRegex.IsMatch(name))
         {
-            ShowStatus("لطفاً نام و نام خانوادگی خود را وارد کنید (حداقل ۳ کاراکتر).", isError: true);
+            ShowStatus("لطفاً نام و نام خانوادگی را با حروف فارسی (حداقل ۳ کاراکتر) وارد کنید.", isError: true);
             return;
         }
 
-        if (string.IsNullOrWhiteSpace(email) || !email.Contains('@'))
+        if (string.IsNullOrWhiteSpace(email) || email.Length > 100 || !EmailRegex.IsMatch(email))
         {
             ShowStatus("لطفاً یک ایمیل معتبر وارد کنید.", isError: true);
+            return;
+        }
+
+        if (!string.IsNullOrEmpty(phone) && !PhoneRegex.IsMatch(phone))
+        {
+            ShowStatus("شماره موبایل باید ۱۱ رقم و با 09 شروع شود.", isError: true);
             return;
         }
 
@@ -156,7 +166,7 @@ public partial class CloudSyncLoginPopup : ContentView
             var res = await _cloudSyncService.RegisterAsync(name, email, phone, true);
             if (!res.Succeeded)
             {
-                if (res.Status == "cooldown" && res.RemainingSeconds > 0)
+                if (res.Status == "cooldown" && res.RemainingSeconds > 0 && !string.IsNullOrWhiteSpace(res.MaskedContact))
                 {
                     _currentContact = email;
                     ShowOtpStep(res.MaskedContact, res.RemainingSeconds, res.Message);
@@ -247,7 +257,7 @@ public partial class CloudSyncLoginPopup : ContentView
         if (_isBusy || _cloudSyncService == null)
             return;
 
-        var code = (OtpEntry.Text ?? string.Empty).Trim();
+        var code = NormalizeDigits(OtpEntry.Text).Trim();
         if (code.Length < 4)
         {
             ShowStatus("لطفاً کد تایید ۴ رقمی را کامل وارد کنید.", isError: true);
@@ -366,5 +376,36 @@ public partial class CloudSyncLoginPopup : ContentView
         _timerCts?.Dispose();
         _timerCts = null;
         _resendSeconds = 0;
+    }
+
+    private static string NormalizeDigits(string? input)
+    {
+        if (string.IsNullOrEmpty(input))
+            return string.Empty;
+
+        return input
+            .Replace('۰', '0').Replace('۱', '1').Replace('۲', '2').Replace('۳', '3').Replace('۴', '4')
+            .Replace('۵', '5').Replace('۶', '6').Replace('۷', '7').Replace('۸', '8').Replace('۹', '9')
+            .Replace('٠', '0').Replace('١', '1').Replace('٢', '2').Replace('٣', '3').Replace('٤', '4')
+            .Replace('٥', '5').Replace('٦', '6').Replace('٧', '7').Replace('٨', '8').Replace('٩', '9');
+    }
+
+    private static string NormalizePersianName(string? input)
+    {
+        if (string.IsNullOrWhiteSpace(input))
+            return string.Empty;
+
+        var normalized = input
+            .Replace('ي', 'ی')
+            .Replace('ك', 'ک')
+            .Replace('ة', 'ه')
+            .Trim();
+
+        while (normalized.Contains("  ", StringComparison.Ordinal))
+        {
+            normalized = normalized.Replace("  ", " ", StringComparison.Ordinal);
+        }
+
+        return normalized;
     }
 }
