@@ -68,6 +68,80 @@
                     </VerticalStackLayout>
                 </Border>
 
+                <!-- Account Status Banner Card -->
+                <Border Style="{StaticResource LuxuryCardStyle}" Padding="14" IsVisible="{Binding ShowAccountStatusCard}">
+                    <VerticalStackLayout Spacing="12">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" VerticalOptions="Center">
+                            <!-- Guest Avatar -->
+                            <Border Grid.Column="0" IsVisible="{Binding IsGuestAccount}" WidthRequest="44" HeightRequest="44" StrokeThickness="1"
+                                    Stroke="{AppThemeBinding Light={StaticResource CardBorderLight}, Dark={StaticResource CardBorderDark}}"
+                                    BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}">
+                                <Border.StrokeShape><RoundRectangle CornerRadius="22" /></Border.StrokeShape>
+                                <Label Text="{x:Static helpers:KopolArtFaIcons.UserO}" FontFamily="KopolArtFa" FontSize="20"
+                                       TextColor="{AppThemeBinding Light={StaticResource BrandPrimary}, Dark={StaticResource BrandPrimaryDark}}"
+                                       HorizontalOptions="Center" VerticalOptions="Center" />
+                            </Border>
+                            <!-- Signed-in Avatar -->
+                            <Grid Grid.Column="0" IsVisible="{Binding IsCloudSignedIn}" WidthRequest="44" HeightRequest="44">
+                                <Border WidthRequest="44" HeightRequest="44" StrokeThickness="1.5"
+                                        Stroke="{AppThemeBinding Light={StaticResource BrandPrimary}, Dark={StaticResource BrandPrimaryDark}}"
+                                        BackgroundColor="{StaticResource BrandPrimary}">
+                                    <Border.StrokeShape><RoundRectangle CornerRadius="22" /></Border.StrokeShape>
+                                    <Label Text="{Binding AccountInitial}" FontFamily="KopolFontBlack" FontSize="18"
+                                           TextColor="{StaticResource White}" HorizontalOptions="Center" VerticalOptions="Center" />
+                                </Border>
+                                <Border WidthRequest="12" HeightRequest="12" HorizontalOptions="End" VerticalOptions="End"
+                                        StrokeThickness="2"
+                                        Stroke="{AppThemeBinding Light={StaticResource CardBackgroundLight}, Dark={StaticResource CardBackgroundDark}}"
+                                        BackgroundColor="{AppThemeBinding Light={StaticResource LiveGreenLight}, Dark={StaticResource LiveGreenDark}}">
+                                    <Border.StrokeShape><RoundRectangle CornerRadius="6" /></Border.StrokeShape>
+                                </Border>
+                            </Grid>
+
+                            <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                                <Label Text="{Binding AccountCardTitle}" Style="{StaticResource CardRowTitleLabelStyle}" MaxLines="1" LineBreakMode="TailTruncation" />
+                                <Label Text="{Binding AccountCardSubtitle}" Style="{StaticResource CardRowSubtitleLabelStyle}" LineBreakMode="WordWrap" />
+                            </VerticalStackLayout>
+
+                            <Button Grid.Column="2"
+                                    IsVisible="{Binding IsGuestAccount}"
+                                    Text="ورود / ثبت‌نام"
+                                    Command="{Binding CloudLoginCommand}"
+                                    Style="{StaticResource LuxuryPrimaryButtonStyle}"
+                                    HeightRequest="38"
+                                    Padding="12,0"
+                                    FontSize="11.5" />
+
+                            <Border Grid.Column="2"
+                                    IsVisible="{Binding IsCloudSignedIn}"
+                                    StrokeThickness="1"
+                                    Padding="10,5"
+                                    Stroke="{AppThemeBinding Light={StaticResource LiveGreenLight}, Dark={StaticResource LiveGreenDark}}"
+                                    BackgroundColor="{AppThemeBinding Light=#1516A34A, Dark=#2522C55E}"
+                                    VerticalOptions="Center">
+                                <Border.StrokeShape><RoundRectangle CornerRadius="10" /></Border.StrokeShape>
+                                <Label Text="متصل" FontFamily="KopolFontBold" FontSize="10.5"
+                                       TextColor="{AppThemeBinding Light={StaticResource StatusGreen}, Dark={StaticResource LiveGreenDark}}" />
+                            </Border>
+                        </Grid>
+
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="8" IsVisible="{Binding IsCloudSignedIn}">
+                            <Button Grid.Column="0"
+                                    Text="پروفایل در سایت"
+                                    Command="{Binding OpenWebProfileCommand}"
+                                    Style="{StaticResource LuxuryGhostButtonStyle}"
+                                    HeightRequest="38"
+                                    FontSize="11.5" />
+                            <Button Grid.Column="1"
+                                    Text="خروج از حساب"
+                                    Command="{Binding CloudSignOutCommand}"
+                                    Style="{StaticResource LuxuryDestructiveGhostButtonStyle}"
+                                    HeightRequest="38"
+                                    FontSize="11.5" />
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
+
                 <!-- 1. Theme Selector Section -->
                 <Border Style="{StaticResource LuxuryCardStyle}" Padding="16" IsVisible="{Binding ShowThemeCard}">
                     <VerticalStackLayout Spacing="12">
@@ -544,7 +618,7 @@
                                     VerticalOptions="Center" />
                         </Grid>
 
-                        <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="8" IsVisible="{Binding IsCloudSignedIn}">
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="8" IsVisible="{Binding IsCloudSignedIn}">
                             <Button Grid.Column="0"
                                     Text="همگام‌سازی الان"
                                     Command="{Binding CloudSyncNowCommand}"
@@ -556,13 +630,6 @@
                                     Command="{Binding CloudRestoreCommand}"
                                     Style="{StaticResource LuxuryAccentButtonStyle}"
                                     HeightRequest="40"
-                                    FontSize="11.5" />
-                            <Button Grid.Column="2"
-                                    Text="خروج"
-                                    Command="{Binding CloudSignOutCommand}"
-                                    Style="{StaticResource LuxuryGhostButtonStyle}"
-                                    HeightRequest="40"
-                                    Padding="12,0"
                                     FontSize="11.5" />
                         </Grid>
 

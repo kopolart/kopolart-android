@@ -1,3 +1,5 @@
+using KopolArt.Mobile.Helpers;
+
 namespace KopolArt.Mobile.Views;
 
 public partial class SocialPromoPopup : ContentView
@@ -8,36 +10,19 @@ public partial class SocialPromoPopup : ContentView
         SizeChanged += OnPopupSizeChanged;
     }
 
-    private void OnPopupSizeChanged(object? sender, EventArgs e)
-    {
-        if (Height > 0)
-        {
-            bool isLandscape = Width > Height;
-            PromoCard.MaximumHeightRequest = isLandscape
-                ? Math.Max(200, Height - 32)
-                : Math.Min(420, Height - 48);
-        }
-    }
+    private void OnPopupSizeChanged(object? sender, EventArgs e) =>
+        PopupAnimationHelper.UpdateBottomSheetLayout(PromoCard, Width, Height);
 
-    public void Show()
-    {
-        IsVisible = true;
-        Opacity = 0;
-        var showAnim = new Animation(v => Opacity = v, 0, 1, Easing.CubicOut);
-        showAnim.Commit(this, "FadeIn", length: 350);
-    }
+    public void Show() =>
+        PopupAnimationHelper.ShowBottomSheet(this, BackdropScrim, PromoCard);
 
     public event EventHandler? Closed;
 
-    public void Hide()
-    {
-        var hideAnim = new Animation(v => Opacity = v, 1, 0, Easing.CubicIn);
-        hideAnim.Commit(this, "FadeOut", length: 250, finished: (_, _) =>
-        {
-            IsVisible = false;
-            Closed?.Invoke(this, EventArgs.Empty);
-        });
-    }
+    public void Hide() =>
+        PopupAnimationHelper.HideBottomSheet(this, BackdropScrim, PromoCard, () => Closed?.Invoke(this, EventArgs.Empty));
+
+    private void OnSheetPanUpdated(object? sender, PanUpdatedEventArgs e) =>
+        PopupAnimationHelper.HandleBottomSheetPan(this, BackdropScrim, PromoCard, e, () => Closed?.Invoke(this, EventArgs.Empty));
 
     private void OnCloseTapped(object? sender, TappedEventArgs e) => Hide();
 

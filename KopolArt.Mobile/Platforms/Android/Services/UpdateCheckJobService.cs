@@ -121,7 +121,7 @@ namespace KopolArt.Mobile.Platforms.Android
             var builder = new NotificationCompat.Builder(this, ChannelId)
                 .SetContentTitle(title)
                 .SetContentText(contentText)
-                .SetSmallIcon(Resource.Drawable.ic_stat_update)
+                .SetSmallIcon(Resource.Drawable.ic_stat_brand)
                 .SetColor(global::Android.Graphics.Color.ParseColor(Constants.Theme.NotificationAccentColor))
                 .SetAutoCancel(true)
                 .SetOngoing(false)

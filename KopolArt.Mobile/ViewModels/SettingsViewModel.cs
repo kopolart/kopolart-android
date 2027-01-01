@@ -56,6 +56,10 @@ namespace KopolArt.Mobile.ViewModels
 
         private string NormalizedSearchQuery => SettingsSearchHelper.Normalize(_settingsSearchQuery);
 
+        public bool ShowAccountStatusCard => SettingsSearchHelper.Matches(
+            NormalizedSearchQuery,
+            "حساب", "کاربری", "کاربر", "پروفایل", "ورود", "ثبت نام", "ثبت‌نام", "خروج", "اکانت", "account", "profile", "login", "logout", "user");
+
         public bool ShowThemeCard => SettingsSearchHelper.Matches(
             NormalizedSearchQuery,
             "پوسته", "تم", "ظاهر", "حالت", "روشن", "تاریک", "دارک", "لایت", "شب", "سیستم", "theme", "dark", "light", "system");
@@ -102,6 +106,7 @@ namespace KopolArt.Mobile.ViewModels
 
         public bool HasNoSettingsSearchResults =>
             HasSettingsSearchQuery &&
+            !ShowAccountStatusCard &&
             !ShowThemeCard &&
             !ShowNavigationCard &&
             !ShowCacheCard &&
@@ -117,6 +122,7 @@ namespace KopolArt.Mobile.ViewModels
         private void NotifySettingsSearchChanged()
         {
             OnPropertyChanged(nameof(HasSettingsSearchQuery));
+            OnPropertyChanged(nameof(ShowAccountStatusCard));
             OnPropertyChanged(nameof(ShowThemeCard));
             OnPropertyChanged(nameof(ShowNavigationCard));
             OnPropertyChanged(nameof(ShowCacheCard));
@@ -342,6 +348,7 @@ namespace KopolArt.Mobile.ViewModels
         public ICommand ExportBackupCommand { get; }
         public ICommand ImportBackupCommand { get; }
         public ICommand CloudLoginCommand { get; }
+        public ICommand OpenWebProfileCommand { get; }
         public ICommand CloudSyncNowCommand { get; }
         public ICommand CloudRestoreCommand { get; }
         public ICommand CloudSignOutCommand { get; }
@@ -384,6 +391,46 @@ namespace KopolArt.Mobile.ViewModels
         public ICommand OpenCompanionAppCommand { get; }
 
         public bool IsCloudSignedIn => _cloudSyncService?.IsSignedIn ?? false;
+        public bool IsGuestAccount => !IsCloudSignedIn;
+
+        public string AccountInitial
+        {
+            get
+            {
+                var raw = (_cloudSyncService?.DisplayName ?? _cloudSyncService?.AccountLabel ?? string.Empty).Trim();
+                return string.IsNullOrEmpty(raw) ? "ک" : raw[..1].ToUpperInvariant();
+            }
+        }
+
+        public string AccountCardTitle
+        {
+            get
+            {
+                if (!IsCloudSignedIn)
+                    return "حساب کاربری کپل‌آرت";
+
+                var displayName = _cloudSyncService?.DisplayName?.Trim();
+                return !string.IsNullOrWhiteSpace(displayName)
+                    ? $"{displayName} عزیز"
+                    : "حساب کاربری کپل‌آرت";
+            }
+        }
+
+        public string AccountCardSubtitle
+        {
+            get
+            {
+                if (!IsCloudSignedIn)
+                    return "برای همگام‌سازی ابری و دسترسی سریع به پروفایل وارد شوید";
+
+                var rawAccount = _cloudSyncService?.AccountLabel?.Trim();
+                if (string.IsNullOrWhiteSpace(rawAccount))
+                    return "متصل به حساب کاربری کپل‌آرت";
+
+                var prefix = rawAccount.Contains('@') ? "ایمیل ثبت شده" : "شماره ثبت شده";
+                return $"{prefix}: \u2066{rawAccount}\u2069";
+            }
+        }
 
         public bool AutoCloudSyncEnabled
         {
@@ -510,6 +557,7 @@ namespace KopolArt.Mobile.ViewModels
                 }
             });
             CloudLoginCommand = new Command(() => RequestShowCloudLogin?.Invoke(this, EventArgs.Empty));
+            OpenWebProfileCommand = new Command(async () => await OnOpenWebProfileAsync());
             CloudSyncNowCommand = new Command(async () => await OnCloudSyncNowAsync());
             CloudRestoreCommand = new Command(async () => await OnCloudRestoreAsync());
             CloudSignOutCommand = new Command(async () => await OnCloudSignOutAsync());
@@ -619,6 +667,10 @@ namespace KopolArt.Mobile.ViewModels
             try
             {
                 OnPropertyChanged(nameof(IsCloudSignedIn));
+                OnPropertyChanged(nameof(IsGuestAccount));
+                OnPropertyChanged(nameof(AccountInitial));
+                OnPropertyChanged(nameof(AccountCardTitle));
+                OnPropertyChanged(nameof(AccountCardSubtitle));
                 OnPropertyChanged(nameof(AutoCloudSyncEnabled));
                 OnPropertyChanged(nameof(CloudSyncSubtitle));
             }
@@ -766,15 +818,36 @@ namespace KopolArt.Mobile.ViewModels
             }
         }
 
+        private async Task OnOpenWebProfileAsync()
+        {
+            if (_cloudSyncService == null || !_cloudSyncService.IsSignedIn)
+            {
+                RequestShowCloudLogin?.Invoke(this, EventArgs.Empty);
+                return;
+            }
+
+            var uid = _cloudSyncService.UserId;
+            var targetUrl = uid > 0
+                ? $"{Constants.Urls.UserProfileBase}{uid}"
+                : $"{Constants.Urls.Home}profile-edit";
+
+            var parameters = new Dictionary<string, object>
+            {
+                { "targetUrl", targetUrl }
+            };
+            await Shell.Current.GoToAsync("BrowserPage", parameters);
+        }
+
         private async Task OnCloudSignOutAsync()
         {
             if (_cloudSyncService == null) return;
             bool confirmed = await _customAlertService.ShowConfirmAsync(
-                "خروج از حساب ابری",
-                "با خروج از حساب، همگام‌سازی خودکار متوقف می‌شود اما اطلاعات محلی گوشی و بکاپ قبلی روی سرور دست‌نخورده می‌مانند.",
-                "خروج",
+                "خروج از حساب کاربری",
+                "آیا مطمئن هستید که می‌خواهید از حساب کاربری خود خارج شوید؟ همگام‌سازی خودکار متوقف می‌شود اما اطلاعات محلی گوشی و بکاپ قبلی روی سرور دست‌نخورده باقی می‌مانند.",
+                "بله، خروج",
                 "انصراف",
-                AlertType.Warning);
+                AlertType.Warning,
+                isDestructive: true);
 
             if (!confirmed)
                 return;

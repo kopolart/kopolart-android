@@ -230,7 +230,7 @@
             if (string.IsNullOrWhiteSpace(url)) return;
             try
             {
-                await Shell.Current.GoToAsync($"BrowserPage?url={Uri.EscapeDataString(url)}");
+                await Shell.Current.GoToAsync($"BrowserPage?targetUrl={Uri.EscapeDataString(url)}");
             }
             catch (Exception ex)
             {

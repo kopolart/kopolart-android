@@ -49,20 +49,13 @@ public partial class CloudSyncLoginPopup : ContentView
             ResetToStepOne();
         }
 
-        IsVisible = true;
-        Opacity = 0;
-        new Animation(v => Opacity = v, 0, 1, Easing.CubicOut).Commit(this, "CloudLoginFadeIn", length: 280);
+        PopupAnimationHelper.ShowModal(this, BackdropScrim, LoginCard);
     }
 
     public void Hide()
     {
         StopTimer();
-        var hideAnim = new Animation(v => Opacity = v, 1, 0, Easing.CubicIn);
-        hideAnim.Commit(this, "CloudLoginFadeOut", length: 200, finished: (_, _) =>
-        {
-            IsVisible = false;
-            Closed?.Invoke(this, EventArgs.Empty);
-        });
+        PopupAnimationHelper.HideModal(this, BackdropScrim, LoginCard, () => Closed?.Invoke(this, EventArgs.Empty));
     }
 
     private void ResetToStepOne()
@@ -85,7 +78,7 @@ public partial class CloudSyncLoginPopup : ContentView
         StepRegisterPanel.IsVisible = true;
         StepTwoPanel.IsVisible = false;
         TitleLabel.Text = "ثبت‌نام سریع در کپل‌آرت";
-        SubtitleLabel.Text = "در چند ثانیه حساب بسازید و همگام‌سازی ابری را فعال کنید.";
+        SubtitleLabel.Text = "کد تأیید از طریق پیامک سریع به شماره موبایل شما ارسال می‌شود.";
 
         var clean = (prefillContact ?? string.Empty).Trim();
         if (clean.Contains('@'))
@@ -147,9 +140,9 @@ public partial class CloudSyncLoginPopup : ContentView
             return;
         }
 
-        if (!string.IsNullOrEmpty(phone) && !PhoneRegex.IsMatch(phone))
+        if (string.IsNullOrEmpty(phone) || !PhoneRegex.IsMatch(phone))
         {
-            ShowStatus("شماره موبایل باید ۱۱ رقم و با 09 شروع شود.", isError: true);
+            ShowStatus("وارد کردن شماره موبایل معتبر (۱۱ رقم و با 09) الزامی است.", isError: true);
             return;
         }
 
@@ -168,14 +161,14 @@ public partial class CloudSyncLoginPopup : ContentView
             {
                 if (res.Status == "cooldown" && res.RemainingSeconds > 0 && !string.IsNullOrWhiteSpace(res.MaskedContact))
                 {
-                    _currentContact = email;
+                    _currentContact = phone;
                     ShowOtpStep(res.MaskedContact, res.RemainingSeconds, res.Message);
                     return;
                 }
 
                 if (res.Status == "exists")
                 {
-                    ContactEntry.Text = email;
+                    ContactEntry.Text = phone;
                     ResetToStepOne();
                     ShowStatus(res.Message ?? "این حساب قبلاً ثبت شده است. مستقیم با کد تایید وارد شوید.", isError: true);
                     return;
@@ -185,7 +178,7 @@ public partial class CloudSyncLoginPopup : ContentView
                 return;
             }
 
-            _currentContact = email;
+            _currentContact = phone;
             ShowOtpStep(res.MaskedContact, res.RemainingSeconds, res.Message ?? "حساب شما ساخته شد و کد تایید ارسال گردید.");
         }
         finally

@@ -48,7 +48,9 @@ public sealed class AppTelemetryService : IAppTelemetryService
                 InstallId = installId,
                 AppVersion = version,
                 Channel = ResolveChannel(),
-                OsVersion = $"Android {DeviceInfo.Current.Version.Major}"
+                OsVersion = $"Android {DeviceInfo.Current.Version.Major}",
+                DeviceBrand = DeviceInfo.Current.Manufacturer?.Trim(),
+                DeviceModel = DeviceInfo.Current.Model?.Trim()
             };
 
             var json = JsonSerializer.Serialize(payload, AppJsonContext.Default.AppTelemetryPingRequest);

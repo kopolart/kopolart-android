@@ -16,6 +16,7 @@ namespace KopolArt.Mobile.Views
         private readonly IAppVisitTrackerService? _visitTrackerService;
         private string _targetUrl = string.Empty;
         private bool _isInitialNavigationStarted;
+        private bool _isUnloaded;
 
         public string TargetUrl
         {
@@ -23,7 +24,7 @@ namespace KopolArt.Mobile.Views
             set
             {
                 _targetUrl = value;
-                if (_isInitialNavigationStarted && !string.IsNullOrWhiteSpace(_targetUrl) && WebBrowser != null)
+                if (_isInitialNavigationStarted && !_isUnloaded && !string.IsNullOrWhiteSpace(_targetUrl) && WebBrowser != null)
                 {
                     WebBrowser.Source = _targetUrl;
                 }
@@ -81,8 +82,9 @@ namespace KopolArt.Mobile.Views
                 AppVersionLabel);
         }
 
-        private async void OnPageLoaded(object? sender, EventArgs e)
+        private void OnPageLoaded(object? sender, EventArgs e)
         {
+            _isUnloaded = false;
             if (string.IsNullOrWhiteSpace(_targetUrl))
             {
                 _targetUrl = _viewModel.SettingsService.SessionLastVisitedUrl ?? Constants.Urls.Home;
@@ -108,7 +110,7 @@ namespace KopolArt.Mobile.Views
                     try
                     {
                         await Task.Delay(500);
-                        if (_viewModel.ShowWelcomeOnLoading && WelcomeLoadingCard != null)
+                        if (_viewModel.ShowWelcomeOnLoading && WelcomeLoadingCard != null && !_isUnloaded)
                         {
                             await WelcomeLoadingCard.FadeToAsync(1.0, 450, Easing.CubicIn);
                         }
@@ -123,11 +125,38 @@ namespace KopolArt.Mobile.Views
             if (!_isInitialNavigationStarted && !string.IsNullOrWhiteSpace(_targetUrl))
             {
                 _isInitialNavigationStarted = true;
-                string initialUrl = await _viewModel.ResolveInitialBrowserUrlAsync(_targetUrl);
-                if (IsLoaded && WebBrowser != null && WebBrowser.Source == null)
+                var initialTarget = _targetUrl;
+                if (WebBrowser != null && WebBrowser.Source == null)
                 {
-                    WebBrowser.Source = initialUrl;
+                    WebBrowser.Source = initialTarget;
                 }
+                _ = TryAutoWebSsoInBackgroundAsync(initialTarget);
+            }
+        }
+
+        private async Task TryAutoWebSsoInBackgroundAsync(string targetUrl)
+        {
+            try
+            {
+                string resolvedUrl = await _viewModel.ResolveInitialBrowserUrlAsync(targetUrl);
+                if (_isUnloaded ||
+                    string.IsNullOrWhiteSpace(resolvedUrl) ||
+                    string.Equals(resolvedUrl, targetUrl, StringComparison.OrdinalIgnoreCase))
+                {
+                    return;
+                }
+
+                await MainThread.InvokeOnMainThreadAsync(() =>
+                {
+                    if (_isUnloaded || WebBrowser == null)
+                        return;
+
+                    WebBrowser.Source = resolvedUrl;
+                });
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[BrowserPage] Background auto-SSO failed: {ex.Message}");
             }
         }
 
@@ -160,6 +189,7 @@ namespace KopolArt.Mobile.Views
 
         private void OnPageUnloaded(object? sender, EventArgs e)
         {
+            _isUnloaded = true;
             _viewModel.UsageTrackerService.PauseBrowsingTracking();
             CaptureAndSaveCurrentUrl();
             UnsubscribeEvents();
@@ -526,7 +556,7 @@ namespace KopolArt.Mobile.Views
         {
             if (e.Result == WebNavigationResult.Cancel)
             {
-                _viewModel.OnNavigated(true);
+                _viewModel.HandleNavigationCancelled();
                 return;
             }
             if (e.Result == WebNavigationResult.Success)
@@ -559,6 +589,13 @@ namespace KopolArt.Mobile.Views
                     urlToReport = nativeWebView.Url;
                 }
 #endif
+                // Ignore transient initial about:blank completions so the loading screen stays up
+                // until a real page actually loads (and never shows a blank screen with the welcome toast).
+                if (!string.IsNullOrWhiteSpace(urlToReport) &&
+                    urlToReport.StartsWith("about:", StringComparison.OrdinalIgnoreCase))
+                {
+                    return;
+                }
                 _viewModel.OnNavigated(true, urlToReport, pageTitle);
                 if (_visitTrackerService != null && WebBrowser != null)
                 {
@@ -625,7 +662,7 @@ namespace KopolArt.Mobile.Views
             });
         }
 
-        private async void OnDeepLinkReceived(object? sender, string url)
+        private void OnDeepLinkReceived(object? sender, string url)
         {
             if (string.IsNullOrWhiteSpace(url)
                 || url.StartsWith("file://", StringComparison.OrdinalIgnoreCase)
@@ -634,15 +671,15 @@ namespace KopolArt.Mobile.Views
                 return;
             }
 
-            string targetUrl = await _viewModel.ResolveInitialBrowserUrlAsync(url);
-
             MainThread.BeginInvokeOnMainThread(() =>
             {
-                if (IsLoaded && WebBrowser != null)
+                if (!_isUnloaded && WebBrowser != null)
                 {
-                    WebBrowser.Source = targetUrl;
+                    WebBrowser.Source = url;
                 }
             });
+
+            _ = TryAutoWebSsoInBackgroundAsync(url);
         }
 
         private async void OnSsoDeepLinkReceived(object? sender, Models.PendingSsoDeepLink handoff)
@@ -654,15 +691,23 @@ namespace KopolArt.Mobile.Views
                 return;
             }
 
-            string targetUrl = await Helpers.SsoHandoffHelper.ResolveIncomingSsoUrlAsync(
-                handoff,
-                _viewModel.CloudSyncService,
-                _viewModel.UserService,
-                _viewModel.CustomAlertService);
+            string targetUrl = handoff.Url;
+            try
+            {
+                targetUrl = await Helpers.SsoHandoffHelper.ResolveIncomingSsoUrlAsync(
+                    handoff,
+                    _viewModel.CloudSyncService,
+                    _viewModel.UserService,
+                    _viewModel.CustomAlertService);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[BrowserPage] OnSsoDeepLinkReceived resolve error: {ex.Message}");
+            }
 
             MainThread.BeginInvokeOnMainThread(() =>
             {
-                if (WebBrowser != null)
+                if (!_isUnloaded && WebBrowser != null)
                 {
                     WebBrowser.Source = targetUrl;
                 }

@@ -130,7 +130,7 @@ namespace KopolArt.Mobile.Platforms.Android.Services
             NotificationCompat.Builder builder = new NotificationCompat.Builder(_context, ChannelId)
                 .SetContentTitle(title)
                 .SetContentText($"{fileName} با موفقیت دریافت شد.")
-                .SetSmallIcon(Resource.Drawable.ic_stat_download_done)
+                .SetSmallIcon(Resource.Drawable.ic_stat_brand)
                 .SetColor(global::Android.Graphics.Color.ParseColor(Constants.Theme.NotificationAccentColor))
                 .SetAutoCancel(true)
                 .SetOngoing(false)

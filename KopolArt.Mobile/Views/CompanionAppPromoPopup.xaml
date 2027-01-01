@@ -4,43 +4,46 @@
              x:Class="KopolArt.Mobile.Views.CompanionAppPromoPopup"
              IsVisible="False">
 
-    <!-- Semi-transparent backdrop -->
     <Grid>
-        <BoxView Color="{AppThemeBinding Light={StaticResource BrandBackground}, Dark={StaticResource BrandBackgroundDark}}"
-                 Opacity="0.92"
-                 HorizontalOptions="Fill"
-                 VerticalOptions="Fill">
+        <BoxView x:Name="BackdropScrim"
+                 Style="{StaticResource PopupScrimStyle}">
             <BoxView.GestureRecognizers>
                 <TapGestureRecognizer Tapped="OnBackdropTapped" />
             </BoxView.GestureRecognizers>
         </BoxView>
 
-        <!-- Centered Card -->
         <Border x:Name="PromoCard"
-                Style="{StaticResource PopupCardBorderStyle}"
-                MaximumHeightRequest="490">
+                Style="{StaticResource PopupBottomSheetBorderStyle}"
+                MaximumHeightRequest="520">
 
-            <ScrollView VerticalScrollBarVisibility="Never"
-                        HorizontalOptions="Fill"
-                        VerticalOptions="Center">
-                <VerticalStackLayout Padding="22,18,22,20"
-                                     Spacing="0"
-                                     HorizontalOptions="Fill"
-                                     FlowDirection="RightToLeft">
-
-                    <!-- Close Button -->
+            <Grid RowDefinitions="Auto,*">
+                <Grid Grid.Row="0" BackgroundColor="Transparent" Padding="22,0,22,2" FlowDirection="RightToLeft">
+                    <Grid.GestureRecognizers>
+                        <PanGestureRecognizer PanUpdated="OnSheetPanUpdated" />
+                    </Grid.GestureRecognizers>
+                    <BoxView Style="{StaticResource BottomSheetHandleStyle}" />
                     <Label Text="✕"
                            Style="{StaticResource PopupCloseLabelStyle}"
                            HorizontalOptions="Start"
+                           VerticalOptions="Center"
                            FlowDirection="LeftToRight"
-                           Margin="0,0,0,2">
+                           Margin="0,12,0,0">
                         <Label.GestureRecognizers>
                             <TapGestureRecognizer Tapped="OnLaterClicked" />
                         </Label.GestureRecognizers>
                     </Label>
+                </Grid>
 
-                    <!-- Companion App Icon -->
-                    <Image Source="rangart_icon.png"
+                <ScrollView Grid.Row="1"
+                            VerticalScrollBarVisibility="Never"
+                            HorizontalOptions="Fill">
+                    <VerticalStackLayout Padding="22,6,22,26"
+                                         Spacing="0"
+                                         HorizontalOptions="Fill"
+                                         FlowDirection="RightToLeft">
+
+                        <!-- Companion App Icon -->
+                        <Image Source="rangart_icon.png"
                            WidthRequest="68"
                            HeightRequest="68"
                            Aspect="AspectFit"
@@ -93,6 +96,7 @@
                     </Grid>
                 </VerticalStackLayout>
             </ScrollView>
+            </Grid>
         </Border>
     </Grid>
 </ContentView>

@@ -7,4 +7,6 @@ public sealed class AppTelemetryPingRequest
     public string AppVersion { get; set; } = string.Empty;
     public string Channel { get; set; } = string.Empty;
     public string OsVersion { get; set; } = string.Empty;
+    public string? DeviceBrand { get; set; }
+    public string? DeviceModel { get; set; }
 }

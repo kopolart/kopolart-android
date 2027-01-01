@@ -12,6 +12,10 @@ namespace KopolArt.Mobile.ViewModels
             {
                 return false;
             }
+            if (url.Equals("about:blank", StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
             if (url.StartsWith(Constants.Urls.ShareScheme, StringComparison.OrdinalIgnoreCase))
             {
                 _ = NavigationHelper.HandleShareActionAsync(url);

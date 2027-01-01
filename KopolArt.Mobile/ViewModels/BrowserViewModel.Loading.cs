@@ -2,6 +2,14 @@
 {
     public partial class BrowserViewModel
     {
+        public void HandleNavigationCancelled()
+        {
+            IsPullRefreshing = false;
+            if (_hasSuccessfullyLoadedPage)
+            {
+                SetSuccessState();
+            }
+        }
         public void TriggerLoadingState()
         {
             SetLoadingState();

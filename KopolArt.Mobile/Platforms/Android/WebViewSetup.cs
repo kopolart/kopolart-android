@@ -47,7 +47,9 @@ public static class WebViewSetup
             handler.PlatformView.Settings.SetSupportMultipleWindows(true);
             handler.PlatformView.Settings.JavaScriptCanOpenWindowsAutomatically = true;
 
-            handler.PlatformView.SetBackgroundColor(global::Android.Graphics.Color.Transparent);
+            bool isDarkBg = MainActivity.ResolveEffectiveDarkMode();
+            var bgHex = isDarkBg ? Constants.Theme.DarkColor : Constants.Theme.LightColor;
+            handler.PlatformView.SetBackgroundColor(global::Android.Graphics.Color.ParseColor(bgHex));
 
             if (handler.PlatformView.Context == null) return;
 

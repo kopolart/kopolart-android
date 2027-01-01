@@ -7,10 +7,8 @@
              IsVisible="False">
 
     <Grid HorizontalOptions="Fill" VerticalOptions="Fill">
-        <BoxView Color="{AppThemeBinding Light={StaticResource BrandBackground}, Dark={StaticResource BrandBackgroundDark}}"
-                 Opacity="0.90"
-                 HorizontalOptions="Fill"
-                 VerticalOptions="Fill">
+        <BoxView x:Name="BackdropScrim"
+                 Style="{StaticResource PopupScrimStyle}">
             <BoxView.GestureRecognizers>
                 <TapGestureRecognizer Tapped="OnBackdropTapped" />
             </BoxView.GestureRecognizers>
@@ -121,7 +119,7 @@
                                 BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}"
                                 Padding="12,4">
                             <Entry x:Name="RegisterPhoneEntry"
-                                   Placeholder="شماره موبایل اختیاری (09...)"
+                                   Placeholder="شماره موبایل (09...)"
                                    Keyboard="Telephone"
                                    FlowDirection="LeftToRight"
                                    HorizontalTextAlignment="Center"
